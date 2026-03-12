@@ -1,12 +1,15 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile, validate_mrce_email
 
 
-class RegisterSerializer(serializers.ModelSerializer):
-    """Serializer for user registration with MRCE email validation"""
+class StudentRegistrationSerializer(serializers.ModelSerializer):
+    """Serializer for student registration with complete profile data"""
     
+    # User fields
+    mrce_email = serializers.EmailField(required=True)
     password = serializers.CharField(
         write_only=True,
         required=True,
@@ -20,12 +23,192 @@ class RegisterSerializer(serializers.ModelSerializer):
         label='Confirm Password'
     )
     
+    # Student Profile fields - Personal Information (Required)
+    full_name = serializers.CharField(max_length=200, required=True)
+    gender = serializers.ChoiceField(choices=['male', 'female', 'other'], required=True)
+    date_of_birth = serializers.DateField(required=True)
+    phone_number = serializers.CharField(max_length=15, required=True)
+    personal_email = serializers.EmailField(required=True)
+    
+    # Address (Required)
+    current_address = serializers.CharField(required=True)
+    permanent_address = serializers.CharField(required=True)
+    
+    # Academic Information (Required)
+    department = serializers.CharField(max_length=100, required=True)
+    course_name = serializers.CharField(max_length=100, required=True)
+    
+    # Current Course Performance (Optional)
+    course_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
+    cgpa = serializers.DecimalField(max_digits=4, decimal_places=2, required=False, allow_null=True)
+    sgpa = serializers.DecimalField(max_digits=4, decimal_places=2, required=False, allow_null=True)
+    
+    # Intermediate (12th) - Required
+    intermediate_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=True)
+    intermediate_board = serializers.CharField(max_length=100, required=True)
+    intermediate_year = serializers.IntegerField(required=True)
+    
+    # 10th - Required
+    tenth_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=True)
+    tenth_board = serializers.CharField(max_length=100, required=True)
+    tenth_year = serializers.IntegerField(required=True)
+    
+    # Performance (Required)
+    attendance_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
+    backlogs_count = serializers.IntegerField(default=0)
+    has_active_backlogs = serializers.BooleanField(default=False)
+    
+    # Batch (Required)
+    student_batch_start_year = serializers.IntegerField(required=True)
+    student_batch_end_year = serializers.IntegerField(required=True)
+    
+    # Professional Information (Required)
+    technical_skills = serializers.CharField(required=True, help_text='Comma-separated list of skills')
+    
+    # Internship (Optional)
+    internship_company = serializers.CharField(max_length=200, required=False, allow_blank=True, allow_null=True)
+    internship_duration = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
+    internship_description = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    
+    # Work Experience (Optional)
+    work_experience_company = serializers.CharField(max_length=200, required=False, allow_blank=True, allow_null=True)
+    work_experience_role = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
+    work_experience_duration = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
+    
+    certifications = serializers.CharField(required=False, allow_blank=True, allow_null=True, help_text='List of certifications')
+    
     class Meta:
         model = User
-        fields = ('mrce_email', 'password', 'password2', 'role')
-        extra_kwargs = {
-            'role': {'required': True}
+        fields = (
+            # User fields
+            'mrce_email', 'password', 'password2',
+            # Personal Information
+            'full_name', 'gender', 'date_of_birth', 'phone_number', 'personal_email',
+            # Address
+            'current_address', 'permanent_address',
+            # Academic Information
+            'department', 'course_name', 'course_percentage', 'cgpa', 'sgpa',
+            'intermediate_percentage', 'intermediate_board', 'intermediate_year',
+            'tenth_percentage', 'tenth_board', 'tenth_year',
+            'attendance_percentage', 'backlogs_count', 'has_active_backlogs',
+            'student_batch_start_year', 'student_batch_end_year',
+            # Professional Information
+            'technical_skills', 'internship_company', 'internship_duration', 'internship_description',
+            'work_experience_company', 'work_experience_role', 'work_experience_duration',
+            'certifications'
+        )
+    
+    def validate_mrce_email(self, value):
+        """Validate MRCE email domain"""
+        try:
+            validate_mrce_email(value)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(str(e))
+        return value.lower()
+    
+    def validate(self, attrs):
+        """Validate password match and CGPA ranges"""
+        if attrs['password'] != attrs['password2']:
+            raise serializers.ValidationError(
+                {"password": "Password fields didn't match."}
+            )
+        
+        # Validate CGPA/SGPA if provided
+        if attrs.get('cgpa') and (attrs['cgpa'] < 0 or attrs['cgpa'] > 10):
+            raise serializers.ValidationError({"cgpa": "CGPA must be between 0 and 10"})
+        
+        if attrs.get('sgpa') and (attrs['sgpa'] < 0 or attrs['sgpa'] > 10):
+            raise serializers.ValidationError({"sgpa": "SGPA must be between 0 and 10"})
+        
+        return attrs
+    
+    @transaction.atomic
+    def create(self, validated_data):
+        """Create user and student profile in one transaction"""
+        # Extract profile data
+        profile_data = {
+            'full_name': validated_data.pop('full_name'),
+            'gender': validated_data.pop('gender'),
+            'date_of_birth': validated_data.pop('date_of_birth'),
+            'phone_number': validated_data.pop('phone_number'),
+            'personal_email': validated_data.pop('personal_email'),
+            'current_address': validated_data.pop('current_address'),
+            'permanent_address': validated_data.pop('permanent_address'),
+            'department': validated_data.pop('department'),
+            'course_name': validated_data.pop('course_name'),
+            'course_percentage': validated_data.pop('course_percentage', None),
+            'cgpa': validated_data.pop('cgpa', None),
+            'sgpa': validated_data.pop('sgpa', None),
+            'intermediate_percentage': validated_data.pop('intermediate_percentage'),
+            'intermediate_board': validated_data.pop('intermediate_board'),
+            'intermediate_year': validated_data.pop('intermediate_year'),
+            'tenth_percentage': validated_data.pop('tenth_percentage'),
+            'tenth_board': validated_data.pop('tenth_board'),
+            'tenth_year': validated_data.pop('tenth_year'),
+            'attendance_percentage': validated_data.pop('attendance_percentage', None),
+            'backlogs_count': validated_data.pop('backlogs_count', 0),
+            'has_active_backlogs': validated_data.pop('has_active_backlogs', False),
+            'student_batch_start_year': validated_data.pop('student_batch_start_year'),
+            'student_batch_end_year': validated_data.pop('student_batch_end_year'),
+            'technical_skills': validated_data.pop('technical_skills'),
+            'internship_company': validated_data.pop('internship_company', None),
+            'internship_duration': validated_data.pop('internship_duration', None),
+            'internship_description': validated_data.pop('internship_description', None),
+            'work_experience_company': validated_data.pop('work_experience_company', None),
+            'work_experience_role': validated_data.pop('work_experience_role', None),
+            'work_experience_duration': validated_data.pop('work_experience_duration', None),
+            'certifications': validated_data.pop('certifications', None),
         }
+        
+        # Remove password2
+        validated_data.pop('password2')
+        
+        # Create user with role='student'
+        user = User.objects.create_user(
+            mrce_email=validated_data['mrce_email'],
+            password=validated_data['password'],
+            role='student'
+        )
+        
+        # Create student profile
+        StudentProfile.objects.create(user=user, **profile_data)
+        
+        return user
+
+
+class FacultyRegistrationSerializer(serializers.ModelSerializer):
+    """Serializer for faculty registration"""
+    
+    # User fields
+    mrce_email = serializers.EmailField(required=True)
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        validators=[validate_password],
+        style={'input_type': 'password'}
+    )
+    password2 = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'},
+        label='Confirm Password'
+    )
+    
+    # Faculty Profile fields (Required)
+    full_name = serializers.CharField(max_length=200, required=True)
+    faculty_id = serializers.CharField(max_length=50, required=True)
+    department = serializers.CharField(max_length=100, required=True)
+    designation = serializers.CharField(max_length=100, required=True)
+    phone_number = serializers.CharField(max_length=15, required=True)
+    personal_email = serializers.EmailField(required=True)
+    
+    class Meta:
+        model = User
+        fields = (
+            'mrce_email', 'password', 'password2',
+            'full_name', 'faculty_id', 'department', 'designation',
+            'phone_number', 'personal_email'
+        )
     
     def validate_mrce_email(self, value):
         """Validate MRCE email domain"""
@@ -43,10 +226,109 @@ class RegisterSerializer(serializers.ModelSerializer):
             )
         return attrs
     
+    @transaction.atomic
     def create(self, validated_data):
-        """Create user account"""
+        """Create user and faculty profile in one transaction"""
+        # Extract profile data
+        profile_data = {
+            'full_name': validated_data.pop('full_name'),
+            'faculty_id': validated_data.pop('faculty_id'),
+            'department': validated_data.pop('department'),
+            'designation': validated_data.pop('designation'),
+            'phone_number': validated_data.pop('phone_number'),
+            'personal_email': validated_data.pop('personal_email'),
+        }
+        
+        # Remove password2
         validated_data.pop('password2')
-        user = User.objects.create_user(**validated_data)
+        
+        # Create user with role='faculty'
+        user = User.objects.create_user(
+            mrce_email=validated_data['mrce_email'],
+            password=validated_data['password'],
+            role='faculty'
+        )
+        
+        # Create faculty profile
+        FacultyProfile.objects.create(user=user, **profile_data)
+        
+        return user
+
+
+class BoardMemberRegistrationSerializer(serializers.ModelSerializer):
+    """Serializer for board member registration"""
+    
+    # User fields
+    mrce_email = serializers.EmailField(required=True)
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        validators=[validate_password],
+        style={'input_type': 'password'}
+    )
+    password2 = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'},
+        label='Confirm Password'
+    )
+    
+    # Board Member Profile fields (Required)
+    full_name = serializers.CharField(max_length=200, required=True)
+    designation = serializers.ChoiceField(
+        choices=['tpo', 'principal', 'coordinator', 'cell_member', 'hod', 'dean'],
+        required=True
+    )
+    phone_number = serializers.CharField(max_length=15, required=True)
+    personal_email = serializers.EmailField(required=True)
+    
+    class Meta:
+        model = User
+        fields = (
+            'mrce_email', 'password', 'password2',
+            'full_name', 'designation', 'phone_number', 'personal_email'
+        )
+    
+    def validate_mrce_email(self, value):
+        """Validate MRCE email domain"""
+        try:
+            validate_mrce_email(value)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(str(e))
+        return value.lower()
+    
+    def validate(self, attrs):
+        """Validate password match"""
+        if attrs['password'] != attrs['password2']:
+            raise serializers.ValidationError(
+                {"password": "Password fields didn't match."}
+            )
+        return attrs
+    
+    @transaction.atomic
+    def create(self, validated_data):
+        """Create user and board member profile in one transaction"""
+        # Extract profile data
+        profile_data = {
+            'full_name': validated_data.pop('full_name'),
+            'designation': validated_data.pop('designation'),
+            'phone_number': validated_data.pop('phone_number'),
+            'personal_email': validated_data.pop('personal_email'),
+        }
+        
+        # Remove password2
+        validated_data.pop('password2')
+        
+        # Create user with role='board_member'
+        user = User.objects.create_user(
+            mrce_email=validated_data['mrce_email'],
+            password=validated_data['password'],
+            role='board_member'
+        )
+        
+        # Create board member profile
+        BoardMemberProfile.objects.create(user=user, **profile_data)
+        
         return user
 
 

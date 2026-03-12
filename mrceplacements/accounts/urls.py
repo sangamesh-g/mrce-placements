@@ -1,9 +1,9 @@
 from django.urls import path
 from .views import (
     # Authentication
-    RegisterView, LoginView, UserProfileView,
+    StudentRegisterView, FacultyRegisterView, BoardMemberRegisterView, LoginView, UserProfileView,
     # Student
-    StudentProfileView, StudentProfileCreateView,
+    StudentProfileView,
     # Faculty
     FacultyProfileView, FacultyStudentListView, FacultyVerifyStudentView,
     # Board Member
@@ -14,13 +14,14 @@ from .views import (
 
 urlpatterns = [
     # ============= AUTHENTICATION APIs =============
-    path('auth/register/', RegisterView.as_view(), name='auth_register'),
+    path('auth/register-student/', StudentRegisterView.as_view(), name='student_register'),
+    path('auth/register-faculty/', FacultyRegisterView.as_view(), name='faculty_register'),
+    path('auth/register-board-member/', BoardMemberRegisterView.as_view(), name='board_member_register'),
     path('auth/login/', LoginView.as_view(), name='auth_login'),
     path('auth/profile/', UserProfileView.as_view(), name='auth_profile'),
     
     # ============= STUDENT APIs =============
     path('student/profile/', StudentProfileView.as_view(), name='student_profile'),
-    path('student/profile/create/', StudentProfileCreateView.as_view(), name='student_profile_create'),
     
     # ============= FACULTY APIs =============
     path('faculty/profile/', FacultyProfileView.as_view(), name='faculty_profile'),

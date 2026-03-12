@@ -9,7 +9,8 @@ from django.shortcuts import get_object_or_404
 
 from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile
 from .serializers import (
-    RegisterSerializer, LoginSerializer, UserSerializer,
+    FacultyRegistrationSerializer, BoardMemberRegistrationSerializer,
+    StudentRegistrationSerializer, LoginSerializer, UserSerializer,
     StudentProfileSerializer, StudentProfileCreateSerializer,
     FacultyProfileSerializer, FacultyProfileCreateSerializer,
     BoardMemberProfileSerializer, BoardMemberProfileCreateSerializer,
@@ -45,19 +46,48 @@ class IsSuperuser(permissions.BasePermission):
 
 # ============= AUTHENTICATION APIs =============
 
-class RegisterView(generics.CreateAPIView):
+class StudentRegisterView(generics.CreateAPIView):
     """
-    User registration with MRCE email
-    POST /api/auth/register/
+    Student registration with complete profile data
+    POST /api/auth/register-student/
     {
         "mrce_email": "student123@mrce.in",
         "password": "SecurePass123!",
         "password2": "SecurePass123!",
-        "role": "student"
+        
+        "full_name": "John Doe",
+        "gender": "male",
+        "date_of_birth": "2003-05-15",
+        "phone_number": "9876543210",
+        "personal_email": "john@gmail.com",
+        "current_address": "Hostel Block A, Room 101",
+        "permanent_address": "123 Main St, City",
+        
+        "department": "Computer Science",
+        "course_name": "B.Tech CSE",
+        "cgpa": 8.5,
+        "sgpa": 8.7,
+        
+        "intermediate_percentage": 92.5,
+        "intermediate_board": "State Board",
+        "intermediate_year": 2020,
+        
+        "tenth_percentage": 95.0,
+        "tenth_board": "CBSE",
+        "tenth_year": 2018,
+        
+        "attendance_percentage": 85.0,
+        "backlogs_count": 0,
+        "has_active_backlogs": false,
+        
+        "student_batch_start_year": 2021,
+        "student_batch_end_year": 2025,
+        
+        "technical_skills": "Python, Django, React, JavaScript, SQL"
     }
     """
     permission_classes = (AllowAny,)
-    serializer_class = RegisterSerializer
+    serializer_class = StudentRegistrationSerializer
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -66,7 +96,67 @@ class RegisterView(generics.CreateAPIView):
         
         return Response({
             'user': UserSerializer(user).data,
-            'message': 'Registration successful. Please complete your profile and wait for verification.',
+            'message': 'Student registration successful. Your profile has been created. Please wait for faculty verification.',
+        }, status=status.HTTP_201_CREATED)
+
+
+class FacultyRegisterView(generics.CreateAPIView):
+    """
+    Faculty registration with complete profile data
+    POST /api/auth/register-faculty/
+    {
+        "mrce_email": "faculty@mrce.in",
+        "password": "SecurePass123!",
+        "password2": "SecurePass123!",
+        "full_name": "Dr. John Smith",
+        "faculty_id": "FAC001",
+        "department": "Computer Science",
+        "designation": "Assistant Professor",
+        "phone_number": "9876543210",
+        "personal_email": "john.smith@gmail.com"
+    }
+    """
+    permission_classes = (AllowAny,)
+    serializer_class = FacultyRegistrationSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        
+        return Response({
+            'user': UserSerializer(user).data,
+            'message': 'Faculty registration successful. Please wait for verification.',
+        }, status=status.HTTP_201_CREATED)
+
+
+class BoardMemberRegisterView(generics.CreateAPIView):
+    """
+    Board Member registration with complete profile data
+    POST /api/auth/register-board-member/
+    {
+        "mrce_email": "tpo@mrce.in",
+        "password": "SecurePass123!",
+        "password2": "SecurePass123!",
+        "full_name": "Mr. Jane Doe",
+        "designation": "tpo",
+        "phone_number": "9876543210",
+        "personal_email": "jane.doe@gmail.com"
+    }
+    
+    Designation choices: tpo, principal, coordinator, cell_member, hod, dean
+    """
+    permission_classes = (AllowAny,)
+    serializer_class = BoardMemberRegistrationSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        
+        return Response({
+            'user': UserSerializer(user).data,
+            'message': 'Board Member registration successful. Please wait for verification.',
         }, status=status.HTTP_201_CREATED)
 
 
@@ -132,13 +222,18 @@ class StudentProfileView(generics.RetrieveUpdateAPIView):
     """
     Get or update student profile
     GET/PUT /api/student/profile/
+    Note: Profile is automatically created during student registration
     """
     permission_classes = (IsAuthenticated, IsStudent)
     serializer_class = StudentProfileSerializer
 
     def get_object(self):
-        profile, created = StudentProfile.objects.get_or_create(user=self.request.user)
-        return profile
+        try:
+            return StudentProfile.objects.get(user=self.request.user)
+        except StudentProfile.DoesNotExist:
+            return Response({
+                'error': 'Student profile not found. This should not happen - profile is created during registration.'
+            }, status=status.HTTP_404_NOT_FOUND)
     
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
@@ -151,31 +246,6 @@ class StudentProfileView(generics.RetrieveUpdateAPIView):
         return Response(
             StudentProfileSerializer(instance).data,
             status=status.HTTP_200_OK
-        )
-
-
-class StudentProfileCreateView(generics.CreateAPIView):
-    """
-    Create student profile (first time)
-    POST /api/student/profile/create/
-    """
-    permission_classes = (IsAuthenticated, IsStudent)
-    serializer_class = StudentProfileCreateSerializer
-
-    def create(self, request, *args, **kwargs):
-        # Check if profile already exists
-        if hasattr(request.user, 'student_profile'):
-            return Response({
-                'error': 'Profile already exists. Use update endpoint.'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        profile = serializer.save(user=request.user)
-        
-        return Response(
-            StudentProfileSerializer(profile).data,
-            status=status.HTTP_201_CREATED
         )
 
 
