@@ -30,7 +30,10 @@ from drf_spectacular.views import (
 urlpatterns = [
     path('admin/', admin.site.urls),
     
-    # JWT Authentication endpoints
+    # Authentication endpoints
+    path('api/auth/', include('accounts.urls')),
+    
+    # JWT Token endpoints (alternative to login)
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/token/verify/', TokenVerifyView.as_view(), name='token_verify'),
