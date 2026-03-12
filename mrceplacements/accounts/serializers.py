@@ -159,13 +159,6 @@ class StudentActivationSerializer(serializers.Serializer):
     remarks = serializers.CharField(required=False, allow_blank=True)
 
 
-class PromoteSuperuserSerializer(serializers.Serializer):
-    """Serializer for promoting user to superuser"""
-    
-    user_id = serializers.IntegerField(required=True)
-    promote = serializers.BooleanField(required=True)
-
-
 class LoginSerializer(serializers.Serializer):
     """
     Serializer for user login

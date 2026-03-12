@@ -13,8 +13,7 @@ from .serializers import (
     StudentProfileSerializer, StudentProfileCreateSerializer,
     FacultyProfileSerializer, FacultyProfileCreateSerializer,
     BoardMemberProfileSerializer, BoardMemberProfileCreateSerializer,
-    StudentVerificationSerializer, StudentActivationSerializer,
-    PromoteSuperuserSerializer
+    StudentVerificationSerializer, StudentActivationSerializer
 )
 
 
@@ -333,43 +332,8 @@ class BoardMemberActivateStudentView(APIView):
             }, status=status.HTTP_404_NOT_FOUND)
 
 
-# ============= SUPERUSER APIs =============
-
-class PromoteSuperuserView(APIView):
-    """
-    Promote user to superuser (only superuser can do this)
-    POST /api/admin/promote-superuser/
-    {
-        "user_id": 5,
-        "promote": true
-    }
-    """
-    permission_classes = (IsAuthenticated, IsSuperuser)
-
-    def post(self, request):
-        serializer = PromoteSuperuserSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        
-        user_id = serializer.validated_data['user_id']
-        promote = serializer.validated_data['promote']
-        
-        try:
-            user = User.objects.get(id=user_id)
-            user.is_superuser = promote
-            if promote:
-                user.is_verified = True
-                user.is_active = True
-            user.save()
-            
-            return Response({
-                'message': f'User {"promoted to" if promote else "demoted from"} superuser',
-                'user': UserSerializer(user).data
-            }, status=status.HTTP_200_OK)
-        except User.DoesNotExist:
-            return Response({
-                'error': 'User not found'
-            }, status=status.HTTP_404_NOT_FOUND)
-
+# ============= ADMIN APIs =============
+# Note: Superusers can only be created using 'python manage.py createsuperuser'
 
 class ManageUsersView(generics.ListAPIView):
     """

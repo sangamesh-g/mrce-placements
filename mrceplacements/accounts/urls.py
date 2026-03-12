@@ -8,8 +8,8 @@ from .views import (
     FacultyProfileView, FacultyStudentListView, FacultyVerifyStudentView,
     # Board Member
     BoardMemberProfileView, BoardMemberStudentListView, BoardMemberActivateStudentView,
-    # Superuser
-    PromoteSuperuserView, ManageUsersView,
+    # Admin
+    ManageUsersView,
 )
 
 urlpatterns = [
@@ -32,7 +32,7 @@ urlpatterns = [
     path('board/students/', BoardMemberStudentListView.as_view(), name='board_students'),
     path('board/activate-student/', BoardMemberActivateStudentView.as_view(), name='board_activate_student'),
     
-    # ============= SUPERUSER APIs =============
-    path('admin/promote-superuser/', PromoteSuperuserView.as_view(), name='promote_superuser'),
+    # ============= ADMIN APIs =============
+    # Note: Superusers can only be created using 'python manage.py createsuperuser'
     path('admin/users/', ManageUsersView.as_view(), name='manage_users'),
 ]
