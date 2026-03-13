@@ -220,21 +220,8 @@ SPECTACULAR_SETTINGS = {
     ],
     'SWAGGER_UI_SETTINGS': {
         'deepLinking': True,
-        'persistAuthorization': True,
+        'persistAuthorization': False,
         'displayOperationId': True,
         'filter': True,
-    },
-    'SECURITY': [
-        {
-            'bearerAuth': []
-        }
-    ],
-    'COMPONENT_SECURITY_SCHEMES': {
-        'bearerAuth': {
-            'type': 'http',
-            'scheme': 'bearer',
-            'bearerFormat': 'JWT',
-            'description': 'Enter your JWT access token obtained from login endpoint',
-        }
     },
 }

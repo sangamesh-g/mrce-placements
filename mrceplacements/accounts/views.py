@@ -2,6 +2,7 @@ from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.parsers import JSONParser
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
 from django.db import transaction
@@ -280,6 +281,7 @@ class BoardMemberRegisterView(generics.CreateAPIView):
 class LoginView(APIView):
     """User login endpoint"""
     permission_classes = (AllowAny,)
+    parser_classes = [JSONParser]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
