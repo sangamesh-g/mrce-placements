@@ -10,22 +10,48 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_env_file(path):
+    """Load environment variables from a .env file without extra dependencies."""
+    if not path.exists():
+        return
+    for raw_line in path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+# Prefer workspace-root .env (D:\mrceplacements\.env). Fall back to project-level .env.
+ENV_PATHS = [BASE_DIR.parent / '.env', BASE_DIR / '.env']
+for _env_path in ENV_PATHS:
+    _load_env_file(_env_path)
+
+
+def _env_bool(name, default=False):
+    return os.getenv(name, str(default)).strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-nr2gkcoynuue@!pfe-^j@il_(7n@^ha0#ejqbj-j0c3!*)e&a9'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-nr2gkcoynuue@!pfe-^j@il_(7n@^ha0#ejqbj-j0c3!*)e&a9')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = _env_bool('DJANGO_DEBUG', True)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if host.strip()]
 
 
 # Application definition
@@ -44,6 +70,8 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',
     'django_filters',
     'drf_spectacular',
+    'django_celery_results',
+    'django_celery_beat',
     
     # Local apps
     'accounts',
@@ -152,6 +180,29 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
+
+# Redis (cache) and Celery settings are fully env-driven for easier deployment.
+REDIS_HOST = os.getenv('REDIS_HOST', '127.0.0.1')
+REDIS_PORT = os.getenv('REDIS_PORT', '6379')
+REDIS_PASSWORD = os.getenv('REDIS_PASSWORD', '')
+REDIS_SCHEME = 'rediss' if _env_bool('REDIS_USE_SSL', False) else 'redis'
+if REDIS_PASSWORD:
+    REDIS_AUTH_SEGMENT = f':{REDIS_PASSWORD}@'
+else:
+    REDIS_AUTH_SEGMENT = ''
+
+DEFAULT_REDIS_URL = f"{REDIS_SCHEME}://{REDIS_AUTH_SEGMENT}{REDIS_HOST}:{REDIS_PORT}/0"
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': os.getenv('REDIS_CACHE_URL', DEFAULT_REDIS_URL),
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+        },
+    }
+}
+
 # Simple JWT configuration
 from datetime import timedelta
 
@@ -178,6 +229,17 @@ SIMPLE_JWT = {
 
     'JTI_CLAIM': 'jti',
 }
+
+# Celery configuration
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', DEFAULT_REDIS_URL)
+CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', CELERY_BROKER_URL)
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = int(os.getenv('CELERY_TASK_TIME_LIMIT', '300'))
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 
 # DRF Spectacular configuration
 SPECTACULAR_SETTINGS = {
