@@ -6,6 +6,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
+from drf_spectacular.types import OpenApiTypes
 
 from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile
 from .serializers import (
@@ -46,6 +48,50 @@ class IsSuperuser(permissions.BasePermission):
 
 # ============= AUTHENTICATION APIs =============
 
+@extend_schema(
+    tags=['Authentication'],
+    summary='Register Student with Complete Profile',
+    description='Register a new student account with all academic and personal details. Email must be @mrce.in domain.',
+    request=StudentRegistrationSerializer,
+    responses={
+        201: UserSerializer,
+        400: OpenApiTypes.OBJECT,
+    },
+    examples=[
+        OpenApiExample(
+            'Student Registration Example',
+            value={
+                "mrce_email": "student123@mrce.in",
+                "password": "SecurePass123!",
+                "password2": "SecurePass123!",
+                "full_name": "John Doe",
+                "gender": "male",
+                "date_of_birth": "2003-05-15",
+                "phone_number": "9876543210",
+                "personal_email": "john@gmail.com",
+                "current_address": "Hostel Block A",
+                "permanent_address": "123 Main St, City",
+                "department": "Computer Science",
+                "course_name": "B.Tech CSE",
+                "cgpa": 8.5,
+                "sgpa": 8.7,
+                "intermediate_percentage": 92.5,
+                "intermediate_board": "State Board",
+                "intermediate_year": 2020,
+                "tenth_percentage": 95.0,
+                "tenth_board": "CBSE",
+                "tenth_year": 2018,
+                "attendance_percentage": 85.0,
+                "backlogs_count": 0,
+                "has_active_backlogs": False,
+                "student_batch_start_year": 2021,
+                "student_batch_end_year": 2025,
+                "technical_skills": "Python, Django, React"
+            },
+            request_only=True,
+        )
+    ]
+)
 class StudentRegisterView(generics.CreateAPIView):
     """
     Student registration with complete profile data
@@ -100,22 +146,32 @@ class StudentRegisterView(generics.CreateAPIView):
         }, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(
+    tags=['Authentication'],
+    summary='Register Faculty with Profile',
+    description='Register a new faculty account with profile details. Email must be @mrce.in domain.',
+    request=FacultyRegistrationSerializer,
+    responses={201: UserSerializer, 400: OpenApiTypes.OBJECT},
+    examples=[
+        OpenApiExample(
+            'Faculty Registration Example',
+            value={
+                "mrce_email": "faculty@mrce.in",
+                "password": "SecurePass123!",
+                "password2": "SecurePass123!",
+                "full_name": "Dr. John Smith",
+                "faculty_id": "FAC001",
+                "department": "Computer Science",
+                "designation": "Assistant Professor",
+                "phone_number": "9876543210",
+                "personal_email": "john.smith@gmail.com"
+            },
+            request_only=True,
+        )
+    ]
+)
 class FacultyRegisterView(generics.CreateAPIView):
-    """
-    Faculty registration with complete profile data
-    POST /api/auth/register-faculty/
-    {
-        "mrce_email": "faculty@mrce.in",
-        "password": "SecurePass123!",
-        "password2": "SecurePass123!",
-        "full_name": "Dr. John Smith",
-        "faculty_id": "FAC001",
-        "department": "Computer Science",
-        "designation": "Assistant Professor",
-        "phone_number": "9876543210",
-        "personal_email": "john.smith@gmail.com"
-    }
-    """
+    """Faculty registration endpoint"""
     permission_classes = (AllowAny,)
     serializer_class = FacultyRegistrationSerializer
 
@@ -130,6 +186,28 @@ class FacultyRegisterView(generics.CreateAPIView):
         }, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(
+    tags=['Authentication'],
+    summary='Register Board Member with Profile',
+    description='Register a new board member account. Email must be @mrce.in domain. Designation options: tpo, principal, coordinator, cell_member, hod, dean.',
+    request=BoardMemberRegistrationSerializer,
+    responses={201: UserSerializer, 400: OpenApiTypes.OBJECT},
+    examples=[
+        OpenApiExample(
+            'Board Member Registration Example',
+            value={
+                "mrce_email": "tpo@mrce.in",
+                "password": "SecurePass123!",
+                "password2": "SecurePass123!",
+                "full_name": "Mr. Jane Doe",
+                "designation": "tpo",
+                "phone_number": "9876543210",
+                "personal_email": "jane.doe@gmail.com"
+            },
+            request_only=True,
+        )
+    ]
+)
 class BoardMemberRegisterView(generics.CreateAPIView):
     """
     Board Member registration with complete profile data
@@ -160,15 +238,47 @@ class BoardMemberRegisterView(generics.CreateAPIView):
         }, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(
+    tags=['Authentication'],
+    summary='User Login',
+    description='Login with MRCE email and password. Returns JWT access and refresh tokens.',
+    request=LoginSerializer,
+    responses={
+        200: OpenApiTypes.OBJECT,
+        401: OpenApiTypes.OBJECT,
+        403: OpenApiTypes.OBJECT,
+    },
+    examples=[
+        OpenApiExample(
+            'Login Example',
+            value={
+                "mrce_email": "student123@mrce.in",
+                "password": "SecurePass123!"
+            },
+            request_only=True,
+        ),
+        OpenApiExample(
+            'Successful Login Response',
+            value={
+                "user": {
+                    "id": 1,
+                    "mrce_email": "student123@mrce.in",
+                    "role": "student",
+                    "is_verified": True,
+                    "is_active": True
+                },
+                "message": "Login successful",
+                "tokens": {
+                    "refresh": "eyJ0eXAiOiJKV1QiLC...",
+                    "access": "eyJ0eXAiOiJKV1QiLC..."
+                }
+            },
+            response_only=True,
+        )
+    ]
+)
 class LoginView(APIView):
-    """
-    User login with MRCE email
-    POST /api/auth/login/
-    {
-        "mrce_email": "student123@mrce.in",
-        "password": "SecurePass123!"
-    }
-    """
+    """User login endpoint"""
     permission_classes = (AllowAny,)
 
     def post(self, request):
@@ -204,11 +314,14 @@ class LoginView(APIView):
             }, status=status.HTTP_401_UNAUTHORIZED)
 
 
+@extend_schema(
+    tags=['Authentication'],
+    summary='Get Current User Profile',
+    description='Retrieve details of the currently authenticated user.',
+    responses={200: UserSerializer},
+)
 class UserProfileView(generics.RetrieveAPIView):
-    """
-    Get current user details
-    GET /api/auth/profile/
-    """
+    """Get current user details"""
     permission_classes = (IsAuthenticated,)
     serializer_class = UserSerializer
 
@@ -218,12 +331,17 @@ class UserProfileView(generics.RetrieveAPIView):
 
 # ============= STUDENT APIs =============
 
+@extend_schema(
+    tags=['Student'],
+    summary='Get or Update Student Profile',
+    description='Retrieve or update the student profile. Profile is automatically created during registration.',
+    responses={
+        200: StudentProfileSerializer,
+        404: OpenApiTypes.OBJECT,
+    },
+)
 class StudentProfileView(generics.RetrieveUpdateAPIView):
-    """
-    Get or update student profile
-    GET/PUT /api/student/profile/
-    Note: Profile is automatically created during student registration
-    """
+    """Student profile management"""
     permission_classes = (IsAuthenticated, IsStudent)
     serializer_class = StudentProfileSerializer
 
@@ -251,11 +369,14 @@ class StudentProfileView(generics.RetrieveUpdateAPIView):
 
 # ============= FACULTY APIs =============
 
+@extend_schema(
+    tags=['Faculty'],
+    summary='Get or Update Faculty Profile',
+    description='Retrieve or update the faculty profile. Profile is auto-created if not exists.',
+    responses={200: FacultyProfileSerializer},
+)
 class FacultyProfileView(generics.RetrieveUpdateAPIView):
-    """
-    Get or update faculty profile
-    GET/PUT /api/faculty/profile/
-    """
+    """Faculty profile management"""
     permission_classes = (IsAuthenticated, IsFaculty)
     serializer_class = FacultyProfileSerializer
 
@@ -276,11 +397,14 @@ class FacultyProfileView(generics.RetrieveUpdateAPIView):
         )
 
 
+@extend_schema(
+    tags=['Faculty'],
+    summary='List All Student Profiles',
+    description='Faculty can view all student profiles for verification purposes.',
+    responses={200: StudentProfileSerializer(many=True)},
+)
 class FacultyStudentListView(generics.ListAPIView):
-    """
-    Faculty can view all student profiles for verification
-    GET /api/faculty/students/
-    """
+    """View all students for verification"""
     permission_classes = (IsAuthenticated, IsFaculty)
     serializer_class = StudentProfileSerializer
 
@@ -288,16 +412,29 @@ class FacultyStudentListView(generics.ListAPIView):
         return StudentProfile.objects.select_related('user').all()
 
 
+@extend_schema(
+    tags=['Faculty'],
+    summary='Verify Student Profile',
+    description='Faculty verifies a student profile. Verified students can then be activated by board members.',
+    request=StudentVerificationSerializer,
+    responses={
+        200: UserSerializer,
+        404: OpenApiTypes.OBJECT,
+    },
+    examples=[
+        OpenApiExample(
+            'Verify Student Example',
+            value={
+                "student_id": 1,
+                "verified": True,
+                "remarks": "Profile verified successfully"
+            },
+            request_only=True,
+        )
+    ]
+)
 class FacultyVerifyStudentView(APIView):
-    """
-    Faculty verifies student profile
-    POST /api/faculty/verify-student/
-    {
-        "student_id": 1,
-        "verified": true,
-        "remarks": "Profile verified"
-    }
-    """
+    """Verify student profile"""
     permission_classes = (IsAuthenticated, IsFaculty)
 
     def post(self, request):
@@ -324,11 +461,14 @@ class FacultyVerifyStudentView(APIView):
 
 # ============= BOARD MEMBER APIs =============
 
+@extend_schema(
+    tags=['Board Member'],
+    summary='Get or Update Board Member Profile',
+    description='Retrieve or update the board member profile. Profile is auto-created if not exists.',
+    responses={200: BoardMemberProfileSerializer},
+)
 class BoardMemberProfileView(generics.RetrieveUpdateAPIView):
-    """
-    Get or update board member profile
-    GET/PUT /api/board/profile/
-    """
+    """Board member profile management"""
     permission_classes = (IsAuthenticated, IsBoardMember)
     serializer_class = BoardMemberProfileSerializer
 
@@ -349,11 +489,14 @@ class BoardMemberProfileView(generics.RetrieveUpdateAPIView):
         )
 
 
+@extend_schema(
+    tags=['Board Member'],
+    summary='List Verified Students',
+    description='Board members can view all verified students for activation.',
+    responses={200: StudentProfileSerializer(many=True)},
+)
 class BoardMemberStudentListView(generics.ListAPIView):
-    """
-    Board member can view all verified students
-    GET /api/board/students/
-    """
+    """View all verified students"""
     permission_classes = (IsAuthenticated, IsBoardMember)
     serializer_class = StudentProfileSerializer
 
@@ -361,16 +504,30 @@ class BoardMemberStudentListView(generics.ListAPIView):
         return StudentProfile.objects.select_related('user').filter(user__is_verified=True)
 
 
+@extend_schema(
+    tags=['Board Member'],
+    summary='Activate Student Account',
+    description='Board member activates a verified student account for placement participation.',
+    request=StudentActivationSerializer,
+    responses={
+        200: UserSerializer,
+        400: OpenApiTypes.OBJECT,
+        404: OpenApiTypes.OBJECT,
+    },
+    examples=[
+        OpenApiExample(
+            'Activate Student Example',
+            value={
+                "student_id": 1,
+                "active": True,
+                "remarks": "Approved for placements"
+            },
+            request_only=True,
+        )
+    ]
+)
 class BoardMemberActivateStudentView(APIView):
-    """
-    Board member activates student account
-    POST /api/board/activate-student/
-    {
-        "student_id": 1,
-        "active": true,
-        "remarks": "Approved for placements"
-    }
-    """
+    """Activate student account"""
     permission_classes = (IsAuthenticated, IsBoardMember)
 
     def post(self, request):
@@ -403,13 +560,16 @@ class BoardMemberActivateStudentView(APIView):
 
 
 # ============= ADMIN APIs =============
-# Note: Superusers can only be created using 'python manage.py createsuperuser'
+# Note: Superusers can only be created using 'python manage.py createboardsuperuser'
 
+@extend_schema(
+    tags=['Admin'],
+    summary='List All Users',
+    description='List all users in the system. Only accessible by superusers.',
+    responses={200: UserSerializer(many=True)},
+)
 class ManageUsersView(generics.ListAPIView):
-    """
-    List all users (superuser only)
-    GET /api/admin/users/
-    """
+    """List all users (superuser only)"""
     permission_classes = (IsAuthenticated, IsSuperuser)
     serializer_class = UserSerializer
     queryset = User.objects.all().order_by('-created_at')

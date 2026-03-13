@@ -181,8 +181,60 @@ SIMPLE_JWT = {
 
 # DRF Spectacular configuration
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'MRCE Placements API',
-    'DESCRIPTION': 'API documentation for MRCE Placements',
+    'TITLE': 'MRCE College Placement Management System API',
+    'DESCRIPTION': '''
+    A comprehensive placement management system with role-based authentication.
+    
+    ## Authentication
+    This API uses JWT (JSON Web Token) authentication. To access protected endpoints:
+    1. Register or login to get an access token
+    2. Include the token in the Authorization header: `Bearer {access_token}`
+    
+    ## User Roles
+    - **Student**: Register with complete academic profile, apply for placements
+    - **Faculty**: Verify student profiles
+    - **Board Member**: Activate students, manage placement drives
+    - **Superuser**: Full system access (admin)
+    
+    ## Email Restriction
+    Only `@mrce.in` domain emails are allowed for registration.
+    ''',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SCHEMA_PATH_PREFIX': '/api/',
+    'CONTACT': {
+        'name': 'MRCE Placement Cell',
+        'email': 'placements@mrce.in',
+    },
+    'LICENSE': {
+        'name': 'Internal Use Only',
+    },
+    'TAGS': [
+        {'name': 'Authentication', 'description': 'User registration and login endpoints'},
+        {'name': 'Student', 'description': 'Student profile and placement operations'},
+        {'name': 'Faculty', 'description': 'Faculty profile and student verification'},
+        {'name': 'Board Member', 'description': 'Board member operations and student activation'},
+        {'name': 'Admin', 'description': 'Administrative operations (superuser only)'},
+        {'name': 'JWT Tokens', 'description': 'JWT token management (refresh, verify)'},
+    ],
+    'SWAGGER_UI_SETTINGS': {
+        'deepLinking': True,
+        'persistAuthorization': True,
+        'displayOperationId': True,
+        'filter': True,
+    },
+    'SECURITY': [
+        {
+            'bearerAuth': []
+        }
+    ],
+    'COMPONENT_SECURITY_SCHEMES': {
+        'bearerAuth': {
+            'type': 'http',
+            'scheme': 'bearer',
+            'bearerFormat': 'JWT',
+            'description': 'Enter your JWT access token obtained from login endpoint',
+        }
+    },
 }
