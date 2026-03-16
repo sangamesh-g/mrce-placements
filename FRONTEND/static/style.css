@@ -249,6 +249,8 @@ body {
 }
 
 .portal-link {
+	display: block;
+	margin-top: 0.65rem;
 	font-weight: 700;
 	color: var(--brand-2);
 	text-decoration: none;

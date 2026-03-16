@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MRCE Placements | Register</title>
+    <link rel="icon" type="image/png" href="./static/images/assets_favicon.png">
+    <link rel="stylesheet" href="./static/auth.css">
+</head>
+<body data-auth-page="register">
+    <main class="auth-layout auth-layout-register">
+        <section class="auth-showcase">
+            <a class="brand-link" href="./index.html">MRCE Placement Portal</a>
+            <p class="eyebrow">New Registration</p>
+            <h1>Create a professional portal account.</h1>
+            <p class="lead">
+                Register students, faculty, placement board members, or HR accounts from one streamlined page.
+            </p>
+
+            <div class="showcase-grid">
+                <article>
+                    <span>01</span>
+                    <h2>Role-based fields</h2>
+                    <p>Only the fields required for the selected role stay active.</p>
+                </article>
+                <article>
+                    <span>02</span>
+                    <h2>Student-ready</h2>
+                    <p>Supports the complete student onboarding payload, including document uploads.</p>
+                </article>
+                <article>
+                    <span>03</span>
+                    <h2>Submission focused</h2>
+                    <p>Simple request flow with clear success or validation feedback.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="auth-panel auth-panel-wide">
+            <div class="panel-head">
+                <p class="eyebrow">Account Setup</p>
+                <h2>Registration Form</h2>
+                <p class="muted">Select a role and complete the required details.</p>
+            </div>
+
+            <form id="register-form" class="auth-card auth-form auth-form-register" novalidate>
+                <div class="field-grid compact-roles">
+                    <div class="field">
+                        <label for="register-role">Register As</label>
+                        <select id="register-role" name="role">
+                            <option value="student">Student</option>
+                            <option value="faculty">Faculty</option>
+                            <option value="board_member">Board Member / HOD</option>
+                            <option value="hr">HR</option>
+                        </select>
+                    </div>
+                </div>
+
+                <section class="form-section">
+                    <div class="section-head">
+                        <h3>Core Account</h3>
+                        <p>These fields are required for every role.</p>
+                    </div>
+                    <div class="field-grid two-up">
+                        <div class="field">
+                            <label for="full_name">Full Name</label>
+                            <input id="full_name" name="full_name" type="text" required>
+                        </div>
+                        <div class="field">
+                            <label for="mrce_email">Login Email</label>
+                            <input id="mrce_email" name="mrce_email" type="email" required placeholder="name@mrce.in">
+                        </div>
+                        <div class="field">
+                            <label for="personal_email">Personal Email</label>
+                            <input id="personal_email" name="personal_email" type="email" required>
+                        </div>
+                        <div class="field">
+                            <label for="phone_number">Phone Number</label>
+                            <input id="phone_number" name="phone_number" type="tel" required>
+                        </div>
+                        <div class="field">
+                            <label for="password">Password</label>
+                            <input id="password" name="password" type="password" autocomplete="new-password" required>
+                        </div>
+                        <div class="field">
+                            <label for="password2">Confirm Password</label>
+                            <input id="password2" name="password2" type="password" autocomplete="new-password" required>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-section auth-role-section" data-role-section="student">
+                    <div class="section-head">
+                        <h3>Student Details</h3>
+                        <p>Complete academic, personal, and document information.</p>
+                    </div>
+                    <div class="field-grid three-up">
+                        <div class="field">
+                            <label for="gender">Gender</label>
+                            <select id="gender" name="gender" required>
+                                <option value="">Select</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="date_of_birth">Date of Birth</label>
+                            <input id="date_of_birth" name="date_of_birth" type="date" required>
+                        </div>
+                        <div class="field">
+                            <label for="department">Department</label>
+                            <input id="department" name="department" type="text" required placeholder="Computer Science">
+                        </div>
+                        <div class="field">
+                            <label for="course_name">Course Name</label>
+                            <input id="course_name" name="course_name" type="text" required placeholder="B.Tech CSE">
+                        </div>
+                        <div class="field">
+                            <label for="course_percentage">Course Percentage</label>
+                            <input id="course_percentage" name="course_percentage" type="number" step="0.01" required>
+                        </div>
+                        <div class="field">
+                            <label for="cgpa">CGPA</label>
+                            <input id="cgpa" name="cgpa" type="number" step="0.01" min="0" max="10" required>
+                        </div>
+                        <div class="field">
+                            <label for="sgpa">SGPA</label>
+                            <input id="sgpa" name="sgpa" type="number" step="0.01" min="0" max="10" required>
+                        </div>
+                        <div class="field">
+                            <label for="attendance_percentage">Attendance Percentage</label>
+                            <input id="attendance_percentage" name="attendance_percentage" type="number" step="0.01" required>
+                        </div>
+                        <div class="field">
+                            <label for="backlogs_count">Backlogs Count</label>
+                            <input id="backlogs_count" name="backlogs_count" type="number" min="0" required>
+                        </div>
+                        <div class="field checkbox-field">
+                            <label for="has_active_backlogs">Active Backlogs</label>
+                            <input id="has_active_backlogs" name="has_active_backlogs" type="checkbox">
+                        </div>
+                        <div class="field">
+                            <label for="student_batch_start_year">Batch Start Year</label>
+                            <input id="student_batch_start_year" name="student_batch_start_year" type="number" required>
+                        </div>
+                        <div class="field">
+                            <label for="student_batch_end_year">Batch End Year</label>
+                            <input id="student_batch_end_year" name="student_batch_end_year" type="number" required>
+                        </div>
+                    </div>
+
+                    <div class="field-grid two-up">
+                        <div class="field">
+                            <label for="current_address">Current Address</label>
+                            <textarea id="current_address" name="current_address" rows="3" required></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="permanent_address">Permanent Address</label>
+                            <textarea id="permanent_address" name="permanent_address" rows="3" required></textarea>
+                        </div>
+                    </div>
+
+                    <div class="field-grid three-up">
+                        <div class="field">
+                            <label for="intermediate_percentage">Intermediate Percentage</label>
+                            <input id="intermediate_percentage" name="intermediate_percentage" type="number" step="0.01" required>
+                        </div>
+                        <div class="field">
+                            <label for="intermediate_board">Intermediate Board</label>
+                            <input id="intermediate_board" name="intermediate_board" type="text" required>
+                        </div>
+                        <div class="field">
+                            <label for="intermediate_year">Intermediate Year</label>
+                            <input id="intermediate_year" name="intermediate_year" type="number" required>
+                        </div>
+                        <div class="field">
+                            <label for="tenth_percentage">10th Percentage</label>
+                            <input id="tenth_percentage" name="tenth_percentage" type="number" step="0.01" required>
+                        </div>
+                        <div class="field">
+                            <label for="tenth_board">10th Board</label>
+                            <input id="tenth_board" name="tenth_board" type="text" required>
+                        </div>
+                        <div class="field">
+                            <label for="tenth_year">10th Year</label>
+                            <input id="tenth_year" name="tenth_year" type="number" required>
+                        </div>
+                    </div>
+
+                    <div class="field-grid two-up">
+                        <div class="field">
+                            <label for="technical_skills">Technical Skills</label>
+                            <textarea id="technical_skills" name="technical_skills" rows="3" required placeholder="Python, Django, SQL, React"></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="certifications">Certifications</label>
+                            <textarea id="certifications" name="certifications" rows="3" placeholder="Optional"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="field-grid three-up">
+                        <div class="field">
+                            <label for="internship_company">Internship Company</label>
+                            <input id="internship_company" name="internship_company" type="text">
+                        </div>
+                        <div class="field">
+                            <label for="internship_duration">Internship Duration</label>
+                            <input id="internship_duration" name="internship_duration" type="text" placeholder="2 months">
+                        </div>
+                        <div class="field">
+                            <label for="work_experience_company">Work Experience Company</label>
+                            <input id="work_experience_company" name="work_experience_company" type="text">
+                        </div>
+                        <div class="field">
+                            <label for="work_experience_role">Work Experience Role</label>
+                            <input id="work_experience_role" name="work_experience_role" type="text">
+                        </div>
+                        <div class="field">
+                            <label for="work_experience_duration">Work Experience Duration</label>
+                            <input id="work_experience_duration" name="work_experience_duration" type="text">
+                        </div>
+                        <div class="field">
+                            <label for="internship_description">Internship Description</label>
+                            <input id="internship_description" name="internship_description" type="text">
+                        </div>
+                    </div>
+
+                    <div class="field-grid three-up">
+                        <div class="field">
+                            <label for="linkedin_url">LinkedIn URL</label>
+                            <input id="linkedin_url" name="linkedin_url" type="url">
+                        </div>
+                        <div class="field">
+                            <label for="github_url">GitHub URL</label>
+                            <input id="github_url" name="github_url" type="url">
+                        </div>
+                        <div class="field">
+                            <label for="project_links_input">Project Links</label>
+                            <textarea id="project_links_input" rows="3" placeholder="One URL per line"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="field-grid two-up">
+                        <div class="field">
+                            <label for="resume_file">Resume</label>
+                            <input id="resume_file" name="resume_file" type="file" required>
+                        </div>
+                        <div class="field">
+                            <label for="certificates_files">Certificates</label>
+                            <input id="certificates_files" name="certificates_files" type="file" required>
+                        </div>
+                        <div class="field">
+                            <label for="marksheets_files">Marksheets</label>
+                            <input id="marksheets_files" name="marksheets_files" type="file" required>
+                        </div>
+                        <div class="field">
+                            <label for="other_documents">Other Documents</label>
+                            <input id="other_documents" name="other_documents" type="file" required>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-section auth-role-section" data-role-section="faculty" hidden>
+                    <div class="section-head">
+                        <h3>Faculty Details</h3>
+                        <p>Department and institutional identity details.</p>
+                    </div>
+                    <div class="field-grid two-up">
+                        <div class="field">
+                            <label for="faculty_id">Faculty ID</label>
+                            <input id="faculty_id" name="faculty_id" type="text" required>
+                        </div>
+                        <div class="field">
+                            <label for="faculty_department">Department</label>
+                            <input id="faculty_department" name="department" type="text" required>
+                        </div>
+                        <div class="field field-full">
+                            <label for="faculty_designation">Designation</label>
+                            <input id="faculty_designation" name="designation" type="text" required placeholder="Assistant Professor">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-section auth-role-section" data-role-section="board_member" hidden>
+                    <div class="section-head">
+                        <h3>Board Member Details</h3>
+                        <p>Use a department ID only when the designation is HOD.</p>
+                    </div>
+                    <div class="field-grid two-up">
+                        <div class="field">
+                            <label for="board_designation">Designation</label>
+                            <select id="board_designation" name="designation" required>
+                                <option value="tpo">TPO</option>
+                                <option value="principal">Principal</option>
+                                <option value="coordinator">Coordinator</option>
+                                <option value="cell_member">Cell Member</option>
+                                <option value="hod">HOD</option>
+                                <option value="dean">Dean</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="board_department">Department ID</label>
+                            <input id="board_department" name="department" type="number" min="1" placeholder="Required only for HOD">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-section auth-role-section" data-role-section="hr" hidden>
+                    <div class="section-head">
+                        <h3>HR Details</h3>
+                        <p>Enter your company and recruiter designation.</p>
+                    </div>
+                    <div class="field-grid two-up">
+                        <div class="field">
+                            <label for="company_name">Company Name</label>
+                            <input id="company_name" name="company_name" type="text" required>
+                        </div>
+                        <div class="field">
+                            <label for="hr_designation">Designation</label>
+                            <input id="hr_designation" name="designation" type="text" required placeholder="Senior HR">
+                        </div>
+                    </div>
+                </section>
+
+                <button class="primary-btn" type="submit" data-submit-label="Create Account">Create Account</button>
+            </form>
+
+            <section id="auth-feedback" class="feedback-card" hidden aria-live="polite">
+                <p id="auth-feedback-title" class="feedback-title"></p>
+                <p id="auth-feedback-text" class="feedback-text"></p>
+            </section>
+
+            <section id="auth-summary" class="result-card" hidden></section>
+
+            <div class="panel-links">
+                <a href="./login.html">Already have an account? Sign in</a>
+                <a href="./index.html">Back to home</a>
+            </div>
+        </section>
+    </main>
+
+    <script src="./static/auth.js"></script>
+</body>
+</html>

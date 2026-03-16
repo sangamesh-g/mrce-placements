@@ -1,207 +1,323 @@
 (function () {
     const LOCAL_DEFAULT = 'http://127.0.0.1:8000';
-    const KEY = 'mrce_auth_tokens';
+    const REGISTER_ENDPOINTS = {
+        student: '/api/auth/register-student/',
+        faculty: '/api/auth/register-faculty/',
+        board_member: '/api/auth/register-board-member/',
+        hr: '/api/auth/register-hr/',
+    };
 
-    const form = document.getElementById('login-form');
-    const role = document.getElementById('role');
-    const email = document.getElementById('email');
-    const password = document.getElementById('password');
-    const deployedInput = document.getElementById('deployed-url');
-    const statusEl = document.getElementById('status');
-    const outputEl = document.getElementById('output');
-    const btnProfile = document.getElementById('btn-profile');
-    const btnRefresh = document.getElementById('btn-refresh');
-    const btnLogout = document.getElementById('btn-logout');
+    const page = document.body.dataset.authPage;
+    const feedbackCard = document.getElementById('auth-feedback');
+    const feedbackTitle = document.getElementById('auth-feedback-title');
+    const feedbackText = document.getElementById('auth-feedback-text');
+    const summaryCard = document.getElementById('auth-summary');
 
-    function setStatus(message) {
-        statusEl.textContent = message;
+    function normalizeBaseUrl() {
+        return LOCAL_DEFAULT;
     }
 
-    function log(data) {
-        outputEl.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
-    }
-
-    function saveTokens(payload) {
-        localStorage.setItem(KEY, JSON.stringify(payload));
-    }
-
-    function loadTokens() {
-        try {
-            return JSON.parse(localStorage.getItem(KEY) || 'null');
-        } catch (e) {
-            return null;
-        }
-    }
-
-    function clearTokens() {
-        localStorage.removeItem(KEY);
-    }
-
-    async function ping(baseUrl) {
-        if (!baseUrl) return false;
-        const controller = new AbortController();
-        const timeout = setTimeout(function () { controller.abort(); }, 2500);
-        try {
-            const r = await fetch(baseUrl.replace(/\/$/, '') + '/api/schema/', {
-                method: 'GET',
-                cache: 'no-store',
-                signal: controller.signal,
-            });
-            return r.ok;
-        } catch (e) {
-            return false;
-        } finally {
-            clearTimeout(timeout);
-        }
-    }
-
-    async function chooseApiBase() {
-        const fallbackDeployed = (deployedInput.value || localStorage.getItem('mrce_deployed_url') || '').trim().replace(/\/$/, '');
-        const local = LOCAL_DEFAULT;
-
-        if (await ping(local)) return local;
-        if (fallbackDeployed && await ping(fallbackDeployed)) return fallbackDeployed;
-        return local;
-    }
-
-    async function refreshAccessToken(session) {
-        const url = session.baseUrl + '/api/token/refresh/';
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refresh: session.refresh }),
-        });
-
-        if (!res.ok) {
-            throw new Error('Refresh token expired or invalid');
+    function flattenMessages(value, label) {
+        if (value == null || value === '') {
+            return [];
         }
 
-        const payload = await res.json();
-        const updated = Object.assign({}, session, { access: payload.access });
-        saveTokens(updated);
-        return updated;
-    }
-
-    async function authFetch(path, options) {
-        let session = loadTokens();
-        if (!session) throw new Error('Not logged in');
-
-        const headers = Object.assign({}, options && options.headers ? options.headers : {}, {
-            Authorization: 'Bearer ' + session.access,
-        });
-
-        let response = await fetch(session.baseUrl + path, Object.assign({}, options, { headers }));
-        if (response.status !== 401) {
-            return response;
+        if (typeof value === 'string') {
+            return [label ? label + ': ' + value : value];
         }
 
-        session = await refreshAccessToken(session);
-        const retryHeaders = Object.assign({}, options && options.headers ? options.headers : {}, {
-            Authorization: 'Bearer ' + session.access,
-        });
-        response = await fetch(session.baseUrl + path, Object.assign({}, options, { headers: retryHeaders }));
-        return response;
-    }
-
-    async function doLogin(ev) {
-        ev.preventDefault();
-        const deployedVal = (deployedInput.value || '').trim();
-        if (deployedVal) {
-            localStorage.setItem('mrce_deployed_url', deployedVal);
+        if (Array.isArray(value)) {
+            return value.reduce(function (messages, item) {
+                return messages.concat(flattenMessages(item, label));
+            }, []);
         }
 
-        const baseUrl = await chooseApiBase();
-        setStatus('Authenticating using ' + baseUrl + ' ...');
+        if (typeof value === 'object') {
+            return Object.keys(value).reduce(function (messages, key) {
+                return messages.concat(flattenMessages(value[key], key.replace(/_/g, ' ')));
+            }, []);
+        }
 
-        const res = await fetch(baseUrl + '/api/auth/login/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                email: email.value.trim().toLowerCase(),
-                password: password.value,
-            }),
-        });
+        return [String(value)];
+    }
 
-        const payload = await res.json();
-        if (!res.ok) {
-            setStatus('Login failed');
-            log(payload);
+    function showFeedback(kind, title, content) {
+        if (!feedbackCard) {
             return;
         }
 
-        const session = {
-            role: role.value,
-            baseUrl,
-            access: payload.tokens.access,
-            refresh: payload.tokens.refresh,
-            user: payload.user,
-        };
-
-        saveTokens(session);
-        setStatus('Logged in as ' + payload.user.mrce_email + ' (' + payload.user.role + ')');
-        log(payload);
+        const messages = Array.isArray(content) ? content : [content];
+        feedbackCard.hidden = false;
+        feedbackCard.dataset.kind = kind;
+        feedbackTitle.textContent = title;
+        feedbackText.textContent = messages.filter(Boolean).join(' ');
     }
 
-    async function loadProfile() {
+    function clearFeedback() {
+        if (feedbackCard) {
+            feedbackCard.hidden = true;
+            feedbackCard.dataset.kind = '';
+        }
+        if (summaryCard) {
+            summaryCard.hidden = true;
+            summaryCard.innerHTML = '';
+        }
+    }
+
+    function setBusy(form, isBusy) {
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (!submitButton) {
+            return;
+        }
+
+        if (!submitButton.dataset.defaultLabel) {
+            submitButton.dataset.defaultLabel = submitButton.dataset.submitLabel || submitButton.textContent;
+        }
+
+        submitButton.disabled = isBusy;
+        submitButton.textContent = isBusy ? 'Please wait...' : submitButton.dataset.defaultLabel;
+    }
+
+    function renderSummary(title, rows, note) {
+        if (!summaryCard) {
+            return;
+        }
+
+        const items = rows.map(function (row) {
+            return '<dt>' + row.label + '</dt><dd>' + row.value + '</dd>';
+        }).join('');
+
+        summaryCard.innerHTML = [
+            '<h3>' + title + '</h3>',
+            '<dl>' + items + '</dl>',
+            note ? '<p class="result-meta">' + note + '</p>' : '',
+        ].join('');
+        summaryCard.hidden = false;
+    }
+
+    function registerRequiredState(root) {
+        root.querySelectorAll('input, select, textarea').forEach(function (control) {
+            if (control.required) {
+                control.dataset.wasRequired = 'true';
+            }
+        });
+    }
+
+    function setSectionEnabled(section, enabled) {
+        section.hidden = !enabled;
+        section.querySelectorAll('input, select, textarea').forEach(function (control) {
+            control.disabled = !enabled;
+            if (control.dataset.wasRequired === 'true') {
+                control.required = enabled;
+            }
+        });
+    }
+
+    function setupRoleSections() {
+        const registerForm = document.getElementById('register-form');
+        const roleSelect = document.getElementById('register-role');
+        const boardDesignation = document.getElementById('board_designation');
+        const boardDepartment = document.getElementById('board_department');
+
+        if (!registerForm || !roleSelect) {
+            return null;
+        }
+
+        if (registerForm.dataset.roleSectionsReady === 'true') {
+            return {
+                sync: function () {
+                    roleSelect.dispatchEvent(new Event('change'));
+                },
+            };
+        }
+
+        const sections = Array.prototype.slice.call(registerForm.querySelectorAll('[data-role-section]'));
+        sections.forEach(registerRequiredState);
+
+        function syncBoardDepartment() {
+            if (!boardDesignation || !boardDepartment || roleSelect.value !== 'board_member') {
+                if (boardDepartment) {
+                    boardDepartment.required = false;
+                }
+                return;
+            }
+
+            boardDepartment.required = boardDesignation.value === 'hod';
+        }
+
+        function syncRoleSections() {
+            sections.forEach(function (section) {
+                setSectionEnabled(section, section.dataset.roleSection === roleSelect.value);
+            });
+            syncBoardDepartment();
+        }
+
+        roleSelect.addEventListener('change', syncRoleSections);
+        if (boardDesignation) {
+            boardDesignation.addEventListener('change', syncBoardDepartment);
+        }
+        syncRoleSections();
+        registerForm.dataset.roleSectionsReady = 'true';
+
+        const queryRole = new URLSearchParams(window.location.search).get('role');
+        if (queryRole && REGISTER_ENDPOINTS[queryRole]) {
+            roleSelect.value = queryRole;
+            syncRoleSections();
+        }
+
+        return {
+            sync: syncRoleSections,
+        };
+    }
+
+    async function handleLoginSubmit(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const baseUrl = normalizeBaseUrl();
+        const emailValue = document.getElementById('login-email').value.trim().toLowerCase();
+        const passwordValue = document.getElementById('login-password').value;
+
+        clearFeedback();
+        setBusy(form, true);
+
         try {
-            const response = await authFetch('/api/auth/profile/', { method: 'GET' });
+            const response = await fetch(baseUrl + '/api/auth/login/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: emailValue,
+                    mrce_email: emailValue,
+                    password: passwordValue,
+                }),
+            });
+
             const payload = await response.json();
             if (!response.ok) {
-                throw new Error(payload.error || 'Profile request failed');
+                showFeedback('error', 'Login failed', flattenMessages(payload, 'error'));
+                return;
             }
-            setStatus('Profile loaded successfully');
-            log(payload);
-        } catch (err) {
-            clearTokens();
-            setStatus('Session expired. Please login again.');
-            log({ error: String(err.message || err) });
+
+            showFeedback('success', 'Login successful', payload.message || 'Authentication completed successfully.');
+            renderSummary('Account Status', [
+                { label: 'Email', value: payload.user.mrce_email },
+                { label: 'Role', value: payload.user.role },
+                { label: 'Verified', value: payload.user.is_verified ? 'Yes' : 'No' },
+                { label: 'Active', value: payload.user.is_active ? 'Yes' : 'No' },
+            ], 'The form now performs a direct login request without the previous session management controls.');
+            form.reset();
+        } catch (error) {
+            showFeedback('error', 'Request error', String(error.message || error));
+        } finally {
+            setBusy(form, false);
         }
     }
 
-    async function forceRefresh() {
-        try {
-            const updated = await refreshAccessToken(loadTokens());
-            setStatus('Access token refreshed');
-            log({ access: updated.access.slice(0, 32) + '...' });
-        } catch (err) {
-            clearTokens();
-            setStatus('Refresh failed. Login again.');
-            log({ error: String(err.message || err) });
-        }
-    }
+    function buildRegistrationPayload(form, role) {
+        const formData = new FormData();
 
-    function logout() {
-        clearTokens();
-        setStatus('Logged out');
-        log('Session cleared');
-    }
+        form.querySelectorAll('input[name], select[name], textarea[name]').forEach(function (control) {
+            if (control.disabled || !control.name) {
+                return;
+            }
 
-    form.addEventListener('submit', function (ev) {
-        doLogin(ev).catch(function (err) {
-            setStatus('Login error');
-            log({ error: String(err.message || err) });
+            if (control.name === 'role') {
+                return;
+            }
+
+            if (control.type === 'file') {
+                if (control.files && control.files[0]) {
+                    formData.append(control.name, control.files[0]);
+                }
+                return;
+            }
+
+            if (control.type === 'checkbox') {
+                formData.append(control.name, control.checked ? 'true' : 'false');
+                return;
+            }
+
+            const value = control.value.trim();
+            if (value !== '') {
+                formData.append(control.name, value);
+            }
         });
-    });
 
-    btnProfile.addEventListener('click', function () {
-        loadProfile();
-    });
+        if (role === 'student') {
+            const projectLinksInput = document.getElementById('project_links_input');
+            if (projectLinksInput) {
+                projectLinksInput.value.split(/\r?\n|,/).map(function (item) {
+                    return item.trim();
+                }).filter(Boolean).forEach(function (link) {
+                    formData.append('project_links', link);
+                });
+            }
+        }
 
-    btnRefresh.addEventListener('click', function () {
-        forceRefresh();
-    });
-
-    btnLogout.addEventListener('click', logout);
-
-    const existing = loadTokens();
-    if (existing) {
-        setStatus('Existing session found for ' + existing.user.mrce_email);
-        log(existing.user);
+        return formData;
     }
 
-    const qp = new URLSearchParams(window.location.search);
-    const roleParam = qp.get('role');
-    if (roleParam) {
-        role.value = roleParam;
+    async function handleRegisterSubmit(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const role = document.getElementById('register-role').value;
+        const baseUrl = normalizeBaseUrl();
+        const endpoint = REGISTER_ENDPOINTS[role];
+
+        clearFeedback();
+        setBusy(form, true);
+
+        try {
+            const response = await fetch(baseUrl + endpoint, {
+                method: 'POST',
+                body: buildRegistrationPayload(form, role),
+            });
+
+            const payload = await response.json();
+            if (!response.ok) {
+                showFeedback('error', 'Registration failed', flattenMessages(payload, 'error'));
+                return;
+            }
+
+            showFeedback('success', 'Registration submitted', payload.message || 'The account has been created successfully.');
+            renderSummary('Submission Summary', [
+                { label: 'Email', value: payload.user.mrce_email },
+                { label: 'Role', value: payload.user.role },
+                { label: 'Verified', value: payload.user.is_verified ? 'Yes' : 'No' },
+                { label: 'Active', value: payload.user.is_active ? 'Yes' : 'No' },
+            ], 'Registration uses the role-specific backend endpoint already defined in the Django API.');
+            form.reset();
+            if (registerSectionController) {
+                registerSectionController.sync();
+            }
+        } catch (error) {
+            showFeedback('error', 'Request error', String(error.message || error));
+        } finally {
+            setBusy(form, false);
+        }
+    }
+
+    function setupLoginRoleQuery() {
+        const roleSelect = document.getElementById('login-role');
+        if (!roleSelect) {
+            return;
+        }
+
+        const queryRole = new URLSearchParams(window.location.search).get('role');
+        if (queryRole && REGISTER_ENDPOINTS[queryRole]) {
+            roleSelect.value = queryRole;
+        }
+    }
+
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const registerSectionController = page === 'register' ? setupRoleSections() : null;
+
+    if (page === 'login' && loginForm) {
+        setupLoginRoleQuery();
+        loginForm.addEventListener('submit', handleLoginSubmit);
+    }
+
+    if (page === 'register' && registerForm) {
+        registerForm.addEventListener('submit', handleRegisterSubmit);
     }
 })();
