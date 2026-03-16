@@ -289,31 +289,31 @@ class LoginView(APIView):
         
         mrce_email = serializer.validated_data['mrce_email'].lower()
         password = serializer.validated_data['password']
-        
-        user = authenticate(request, username=mrce_email, password=password)
-        
-        if user is not None:
-            # Check if user is active
-            if not user.is_active and not user.is_superuser:
-                return Response({
-                    'error': 'Account not activated. Please wait for board member approval.'
-                }, status=status.HTTP_403_FORBIDDEN)
-            
-            # Generate JWT tokens
-            refresh = RefreshToken.for_user(user)
-            
-            return Response({
-                'user': UserSerializer(user).data,
-                'message': 'Login successful',
-                'tokens': {
-                    'refresh': str(refresh),
-                    'access': str(refresh.access_token),
-                }
-            }, status=status.HTTP_200_OK)
-        else:
+
+        # ModelBackend excludes inactive users in authenticate(), so check
+        # credentials explicitly to provide a clearer activation error.
+        user = User.objects.filter(mrce_email=mrce_email).first()
+        if user is None or not user.check_password(password):
             return Response({
                 'error': 'Invalid credentials'
             }, status=status.HTTP_401_UNAUTHORIZED)
+
+        if not user.is_active and not user.is_superuser:
+            return Response({
+                'error': 'Account not activated. Please wait for board member approval.'
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        # Generate JWT tokens
+        refresh = RefreshToken.for_user(user)
+
+        return Response({
+            'user': UserSerializer(user).data,
+            'message': 'Login successful',
+            'tokens': {
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+            }
+        }, status=status.HTTP_200_OK)
 
 
 @extend_schema(
