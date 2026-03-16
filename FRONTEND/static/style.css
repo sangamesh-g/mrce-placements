@@ -89,7 +89,7 @@ body {
 	inset: 0;
 	background:
 		linear-gradient(100deg, rgba(17, 24, 39, 0.82) 18%, rgba(15, 76, 129, 0.55) 65%),
-		url('../../mrce%20frontend/assets/images/Home/2.jpg') center/cover no-repeat;
+		url('./images/assets_Home_2.jpg') center/cover no-repeat;
 	transform: scale(1.06);
 }
 
