@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HRProfile, validate_mrce_email
+from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HODProfile, HRProfile, validate_mrce_email
 
 
 class StudentRegistrationSerializer(serializers.ModelSerializer):
@@ -567,6 +567,38 @@ class DepartmentCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Department
         fields = ('name', 'code')
+
+
+class HODProfileSerializer(serializers.ModelSerializer):
+    """Serializer for HOD assignment details."""
+
+    board_member_name = serializers.CharField(source='board_member.full_name', read_only=True)
+    department_name = serializers.CharField(source='department.name', read_only=True)
+    department_code = serializers.CharField(source='department.code', read_only=True)
+    assigned_by_email = serializers.CharField(source='assigned_by.mrce_email', read_only=True)
+
+    class Meta:
+        model = HODProfile
+        fields = (
+            'id',
+            'board_member',
+            'board_member_name',
+            'department',
+            'department_name',
+            'department_code',
+            'assigned_by',
+            'assigned_by_email',
+            'assigned_at',
+            'updated_at',
+        )
+        read_only_fields = ('id', 'assigned_by', 'assigned_by_email', 'assigned_at', 'updated_at')
+
+
+class HODAssignmentSerializer(serializers.Serializer):
+    """Serializer to assign or change department HOD."""
+
+    board_member_id = serializers.IntegerField(required=True)
+    department_id = serializers.IntegerField(required=True)
 
 
 class StudentVerificationSerializer(serializers.Serializer):

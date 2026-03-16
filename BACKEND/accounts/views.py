@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
 
-from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HRProfile
+from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HODProfile, HRProfile
 from .serializers import (
     FacultyRegistrationSerializer, BoardMemberRegistrationSerializer, HRRegistrationSerializer,
     StudentRegistrationSerializer, LoginSerializer, UserSerializer,
@@ -19,6 +19,7 @@ from .serializers import (
     BoardMemberProfileSerializer, BoardMemberProfileCreateSerializer,
     HRProfileSerializer, HRProfileCreateSerializer,
     DepartmentSerializer, DepartmentCreateSerializer,
+    HODProfileSerializer, HODAssignmentSerializer,
     StudentVerificationSerializer, StudentActivationSerializer
 )
 from .permissions import (
@@ -28,6 +29,7 @@ from .permissions import (
     IsSuperuser,
     IsHR,
     IsTPOOrPrincipal,
+    get_user_department_name,
     department_filter_for_user,
 )
 
@@ -475,9 +477,17 @@ class FacultyVerifyStudentView(APIView):
         
         student_id = serializer.validated_data['student_id']
         verified = serializer.validated_data['verified']
+        faculty_department = get_user_department_name(request.user)
         
         try:
             user = User.objects.get(id=student_id, role='student')
+            student_profile = StudentProfile.objects.get(user=user)
+
+            if not faculty_department or student_profile.department.strip().lower() != faculty_department.strip().lower():
+                return Response({
+                    'error': 'You can verify students only from your own department.'
+                }, status=status.HTTP_403_FORBIDDEN)
+
             user.is_verified = verified
             user.save()
             
@@ -485,7 +495,7 @@ class FacultyVerifyStudentView(APIView):
                 'message': f'Student {"verified" if verified else "unverified"} successfully',
                 'user': UserSerializer(user).data
             }, status=status.HTTP_200_OK)
-        except User.DoesNotExist:
+        except (User.DoesNotExist, StudentProfile.DoesNotExist):
             return Response({
                 'error': 'Student not found'
             }, status=status.HTTP_404_NOT_FOUND)
@@ -574,6 +584,46 @@ class DepartmentListCreateView(generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
         department = serializer.save(created_by=request.user)
         return Response(DepartmentSerializer(department).data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Assign or Change Department HOD',
+    description='Only TPO/Principal can assign or change the HOD for a department.',
+    request=HODAssignmentSerializer,
+    responses={200: HODProfileSerializer, 201: HODProfileSerializer},
+)
+class AssignDepartmentHODView(APIView):
+    """Assign or replace HOD for a department."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+
+    def post(self, request):
+        serializer = HODAssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        board_member_id = serializer.validated_data['board_member_id']
+        department_id = serializer.validated_data['department_id']
+
+        try:
+            board_member = BoardMemberProfile.objects.get(id=board_member_id)
+            department = Department.objects.get(id=department_id)
+        except (BoardMemberProfile.DoesNotExist, Department.DoesNotExist):
+            return Response({'error': 'Board member or department not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        board_member.designation = 'hod'
+        board_member.department = department
+        board_member.save()
+
+        hod_profile, created = HODProfile.objects.update_or_create(
+            department=department,
+            defaults={
+                'board_member': board_member,
+                'assigned_by': request.user,
+            }
+        )
+
+        response_status = status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        return Response(HODProfileSerializer(hod_profile).data, status=response_status)
 
 
 # ============= HR APIs =============
@@ -665,9 +715,30 @@ class BoardMemberActivateStudentView(APIView):
         
         student_id = serializer.validated_data['student_id']
         active = serializer.validated_data['active']
+        board_profile = getattr(request.user, 'board_member_profile', None)
+
+        if board_profile is None:
+            return Response({'error': 'Board member profile not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        can_manage_all = board_profile.designation in ('tpo', 'principal')
+        can_manage_department = board_profile.designation == 'hod' and board_profile.department is not None
+
+        if not can_manage_all and not can_manage_department:
+            return Response({'error': 'You do not have permission to activate students.'}, status=status.HTTP_403_FORBIDDEN)
         
         try:
             user = User.objects.get(id=student_id, role='student')
+            student_profile = StudentProfile.objects.get(user=user)
+
+            if can_manage_department:
+                matches_department = (
+                    student_profile.department.strip().lower() == board_profile.department.name.strip().lower()
+                    or student_profile.department.strip().lower() == board_profile.department.code.strip().lower()
+                )
+                if not matches_department:
+                    return Response({
+                        'error': 'HOD can activate students only from their own department.'
+                    }, status=status.HTTP_403_FORBIDDEN)
             
             # Check if verified first
             if not user.is_verified:
@@ -682,7 +753,7 @@ class BoardMemberActivateStudentView(APIView):
                 'message': f'Student {"activated" if active else "deactivated"} successfully',
                 'user': UserSerializer(user).data
             }, status=status.HTTP_200_OK)
-        except User.DoesNotExist:
+        except (User.DoesNotExist, StudentProfile.DoesNotExist):
             return Response({
                 'error': 'Student not found'
             }, status=status.HTTP_404_NOT_FOUND)
