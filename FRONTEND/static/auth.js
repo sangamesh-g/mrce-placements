@@ -1,5 +1,6 @@
 (function () {
     const LOCAL_DEFAULT = 'http://127.0.0.1:8000';
+    const REMOTE_FALLBACK = 'https://mrce-placements.onrender.com';
     const REGISTER_ENDPOINTS = {
         student: '/api/auth/register-student/',
         faculty: '/api/auth/register-faculty/',
@@ -15,6 +16,24 @@
 
     function normalizeBaseUrl() {
         return LOCAL_DEFAULT;
+    }
+
+    function isNetworkFailure(error) {
+        return error instanceof TypeError;
+    }
+
+    async function requestWithFallback(path, options) {
+        const localUrl = normalizeBaseUrl() + path;
+
+        try {
+            return await fetch(localUrl, options);
+        } catch (error) {
+            if (!isNetworkFailure(error)) {
+                throw error;
+            }
+
+            return fetch(REMOTE_FALLBACK + path, options);
+        }
     }
 
     function flattenMessages(value, label) {
@@ -173,7 +192,6 @@
     async function handleLoginSubmit(event) {
         event.preventDefault();
         const form = event.currentTarget;
-        const baseUrl = normalizeBaseUrl();
         const emailValue = document.getElementById('login-email').value.trim().toLowerCase();
         const passwordValue = document.getElementById('login-password').value;
 
@@ -181,7 +199,7 @@
         setBusy(form, true);
 
         try {
-            const response = await fetch(baseUrl + '/api/auth/login/', {
+            const response = await requestWithFallback('/api/auth/login/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -203,8 +221,11 @@
                 { label: 'Role', value: payload.user.role },
                 { label: 'Verified', value: payload.user.is_verified ? 'Yes' : 'No' },
                 { label: 'Active', value: payload.user.is_active ? 'Yes' : 'No' },
-            ], 'The form now performs a direct login request without the previous session management controls.');
+            ], 'The form tries the local backend first and falls back to the Render deployment only if localhost is unreachable.');
             form.reset();
+            window.setTimeout(function () {
+                redirectToDashboard(payload.user);
+            }, 500);
         } catch (error) {
             showFeedback('error', 'Request error', String(error.message || error));
         } finally {
@@ -260,14 +281,13 @@
         event.preventDefault();
         const form = event.currentTarget;
         const role = document.getElementById('register-role').value;
-        const baseUrl = normalizeBaseUrl();
         const endpoint = REGISTER_ENDPOINTS[role];
 
         clearFeedback();
         setBusy(form, true);
 
         try {
-            const response = await fetch(baseUrl + endpoint, {
+            const response = await requestWithFallback(endpoint, {
                 method: 'POST',
                 body: buildRegistrationPayload(form, role),
             });
@@ -284,7 +304,7 @@
                 { label: 'Role', value: payload.user.role },
                 { label: 'Verified', value: payload.user.is_verified ? 'Yes' : 'No' },
                 { label: 'Active', value: payload.user.is_active ? 'Yes' : 'No' },
-            ], 'Registration uses the role-specific backend endpoint already defined in the Django API.');
+            ], 'Registration tries localhost first and uses the Render deployment only when the local backend is unavailable.');
             form.reset();
             if (registerSectionController) {
                 registerSectionController.sync();
