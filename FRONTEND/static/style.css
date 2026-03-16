@@ -1,0 +1,240 @@
+@import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@400;600;700&display=swap');
+
+:root {
+	--bg: #f3f4f6;
+	--surface: #ffffff;
+	--ink: #111827;
+	--muted: #4b5563;
+	--brand: #7c2d12;
+	--brand-2: #0f4c81;
+	--line: #d1d5db;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: 'Source Sans 3', sans-serif;
+	color: var(--ink);
+	background: radial-gradient(circle at top right, #e5e7eb 0%, var(--bg) 45%, #eef2ff 100%);
+}
+
+.container {
+	width: min(1120px, calc(100% - 2rem));
+	margin: 0 auto;
+}
+
+.site-header {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	background: rgba(255, 255, 255, 0.95);
+	backdrop-filter: blur(8px);
+	border-bottom: 1px solid var(--line);
+}
+
+.nav-wrap {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 4.3rem;
+}
+
+.brand {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	color: var(--ink);
+	text-decoration: none;
+}
+
+.brand-mark {
+	font-family: 'Merriweather', serif;
+	font-weight: 900;
+	letter-spacing: 0.06em;
+	color: var(--brand);
+}
+
+.brand-text {
+	font-weight: 700;
+}
+
+.site-nav {
+	display: flex;
+	gap: 1.2rem;
+}
+
+.site-nav a {
+	text-decoration: none;
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.nav-toggle {
+	display: none;
+}
+
+.hero {
+	position: relative;
+	min-height: 68vh;
+	display: grid;
+	align-items: center;
+	overflow: hidden;
+}
+
+.hero-backdrop {
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(100deg, rgba(17, 24, 39, 0.82) 18%, rgba(15, 76, 129, 0.55) 65%),
+		url('../..//mrce%20frontend/assets/images/Home/2.jpg') center/cover no-repeat;
+	transform: scale(1.06);
+}
+
+.hero-content {
+	position: relative;
+	color: #ffffff;
+	padding: 4.2rem 0;
+	animation: riseIn 700ms ease-out both;
+}
+
+.hero-kicker,
+.section-kicker {
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	font-size: 0.78rem;
+	font-weight: 700;
+	color: #fbbf24;
+	margin: 0 0 0.8rem;
+}
+
+.hero h1,
+.about h2,
+.highlights h2 {
+	font-family: 'Merriweather', serif;
+	line-height: 1.2;
+}
+
+.hero h1 {
+	font-size: clamp(2rem, 3.8vw, 3.3rem);
+	margin: 0 0 0.9rem;
+	max-width: 16ch;
+}
+
+.hero-text {
+	max-width: 60ch;
+	margin: 0 0 1.3rem;
+	color: #e5e7eb;
+}
+
+.hero-cta {
+	display: inline-block;
+	text-decoration: none;
+	background: linear-gradient(135deg, var(--brand), #b45309);
+	color: #fff;
+	padding: 0.75rem 1.1rem;
+	border-radius: 0.55rem;
+	font-weight: 700;
+}
+
+.about,
+.highlights {
+	padding: 3.8rem 0;
+}
+
+.about-grid {
+	display: grid;
+	grid-template-columns: 1.1fr 0.9fr;
+	gap: 1.3rem;
+}
+
+.about-card {
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+	padding: 1.1rem;
+}
+
+.highlight-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+	margin-top: 1.3rem;
+}
+
+.highlight-card {
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+	overflow: hidden;
+}
+
+.highlight-card img {
+	width: 100%;
+	height: 220px;
+	object-fit: cover;
+	display: block;
+}
+
+.highlight-card h3 {
+	margin: 0;
+	padding: 0.95rem 1rem;
+}
+
+.site-footer {
+	background: #111827;
+	color: #d1d5db;
+	padding: 1.1rem 0;
+}
+
+.footer-wrap {
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+@keyframes riseIn {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@media (max-width: 900px) {
+	.about-grid,
+	.highlight-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.nav-toggle {
+		display: inline-block;
+		border: 1px solid var(--line);
+		background: var(--surface);
+		padding: 0.35rem 0.6rem;
+		border-radius: 0.4rem;
+		font-weight: 600;
+	}
+
+	.site-nav {
+		position: absolute;
+		top: 4.3rem;
+		left: 0;
+		right: 0;
+		background: var(--surface);
+		border-bottom: 1px solid var(--line);
+		padding: 0.8rem 1rem;
+		flex-direction: column;
+		display: none;
+	}
+
+	.site-nav.open {
+		display: flex;
+	}
+}
