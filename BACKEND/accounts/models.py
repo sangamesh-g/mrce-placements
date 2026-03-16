@@ -147,6 +147,7 @@ class StudentProfile(models.Model):
     attendance_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     backlogs_count = models.IntegerField(default=0)
     has_active_backlogs = models.BooleanField(default=False)
+    is_passed_out = models.BooleanField(default=False)
     
     # Batch
     student_batch_start_year = models.IntegerField()

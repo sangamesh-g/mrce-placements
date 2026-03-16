@@ -14,7 +14,7 @@ from .models import User, StudentProfile, FacultyProfile, Department, BoardMembe
 from .serializers import (
     FacultyRegistrationSerializer, BoardMemberRegistrationSerializer, HRRegistrationSerializer,
     StudentRegistrationSerializer, LoginSerializer, UserSerializer,
-    StudentProfileSerializer, StudentProfileCreateSerializer,
+    StudentProfileSerializer, StudentProfileCreateSerializer, StudentProfileStudentUpdateSerializer, StudentPassoutUpdateSerializer,
     FacultyProfileSerializer, FacultyProfileCreateSerializer,
     BoardMemberProfileSerializer, BoardMemberProfileCreateSerializer,
     HRProfileSerializer, HRProfileCreateSerializer,
@@ -125,6 +125,7 @@ class StudentRegisterView(generics.CreateAPIView):
     """
     permission_classes = (AllowAny,)
     serializer_class = StudentRegistrationSerializer
+    parser_classes = [JSONParser, FormParser, MultiPartParser]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -387,7 +388,13 @@ class StudentProfileView(generics.RetrieveUpdateAPIView):
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
-        serializer = StudentProfileCreateSerializer(instance, data=request.data, partial=partial)
+
+        if instance.is_passed_out:
+            return Response({
+                'error': 'Passed out students cannot update profile fields.'
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = StudentProfileStudentUpdateSerializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
         
@@ -499,6 +506,61 @@ class FacultyVerifyStudentView(APIView):
             return Response({
                 'error': 'Student not found'
             }, status=status.HTTP_404_NOT_FOUND)
+
+
+@extend_schema(
+    tags=['Student'],
+    summary='Mark Student Passout Status',
+    description='Faculty or HOD can mark passout status for students in their own department.',
+    request=StudentPassoutUpdateSerializer,
+    responses={200: UserSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+)
+class MarkStudentPassoutView(APIView):
+    """Faculty/HOD marks passout status for department students."""
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        serializer = StudentPassoutUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        student_id = serializer.validated_data['student_id']
+        is_passed_out = serializer.validated_data['is_passed_out']
+
+        try:
+            user = User.objects.get(id=student_id, role='student')
+            student_profile = StudentProfile.objects.get(user=user)
+        except (User.DoesNotExist, StudentProfile.DoesNotExist):
+            return Response({'error': 'Student not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        request_user = request.user
+        allowed = False
+
+        if request_user.role == 'faculty':
+            faculty_department = get_user_department_name(request_user)
+            allowed = bool(faculty_department) and student_profile.department.strip().lower() == faculty_department.strip().lower()
+
+        elif request_user.role == 'board_member':
+            board_profile = getattr(request_user, 'board_member_profile', None)
+            if board_profile and board_profile.designation == 'hod' and board_profile.department is not None:
+                student_department = student_profile.department.strip().lower()
+                allowed = (
+                    student_department == board_profile.department.name.strip().lower()
+                    or student_department == board_profile.department.code.strip().lower()
+                )
+
+        if not allowed:
+            return Response(
+                {'error': 'Only faculty or HOD of the same department can mark passout status.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        student_profile.is_passed_out = is_passed_out
+        student_profile.save(update_fields=['is_passed_out', 'updated_at'])
+
+        return Response({
+            'message': f'Student passout status updated to {is_passed_out}.',
+            'student': StudentProfileSerializer(student_profile).data,
+        }, status=status.HTTP_200_OK)
 
 
 # ============= BOARD MEMBER APIs =============

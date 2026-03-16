@@ -33,8 +33,8 @@ class UserAdmin(BaseUserAdmin):
 class StudentProfileAdmin(admin.ModelAdmin):
     """Admin interface for Student Profile"""
     
-    list_display = ('full_name', 'user', 'department', 'cgpa', 'has_active_backlogs', 'created_at')
-    list_filter = ('department', 'has_active_backlogs', 'gender')
+    list_display = ('full_name', 'user', 'department', 'cgpa', 'has_active_backlogs', 'is_passed_out', 'created_at')
+    list_filter = ('department', 'has_active_backlogs', 'is_passed_out', 'gender')
     search_fields = ('full_name', 'user__mrce_email', 'department')
     readonly_fields = ('created_at', 'updated_at')
     

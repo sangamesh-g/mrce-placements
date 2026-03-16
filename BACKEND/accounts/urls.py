@@ -3,7 +3,7 @@ from .views import (
     # Authentication
     StudentRegisterView, FacultyRegisterView, BoardMemberRegisterView, HRRegisterView, LoginView, UserProfileView,
     # Student
-    StudentProfileView,
+    StudentProfileView, MarkStudentPassoutView,
     # Faculty
     FacultyProfileView, FacultyStudentListView, FacultyVerifyStudentView,
     # Board Member
@@ -25,6 +25,7 @@ urlpatterns = [
     
     # ============= STUDENT APIs =============
     path('student/profile/', StudentProfileView.as_view(), name='student_profile'),
+    path('student/mark-passout/', MarkStudentPassoutView.as_view(), name='student_mark_passout'),
     
     # ============= FACULTY APIs =============
     path('faculty/profile/', FacultyProfileView.as_view(), name='faculty_profile'),

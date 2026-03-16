@@ -38,10 +38,10 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
     department = serializers.CharField(max_length=100, required=True)
     course_name = serializers.CharField(max_length=100, required=True)
     
-    # Current Course Performance (Optional)
-    course_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
-    cgpa = serializers.DecimalField(max_digits=4, decimal_places=2, required=False, allow_null=True)
-    sgpa = serializers.DecimalField(max_digits=4, decimal_places=2, required=False, allow_null=True)
+    # Current Course Performance (Required)
+    course_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=True)
+    cgpa = serializers.DecimalField(max_digits=4, decimal_places=2, required=True)
+    sgpa = serializers.DecimalField(max_digits=4, decimal_places=2, required=True)
     
     # Intermediate (12th) - Required
     intermediate_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=True)
@@ -54,8 +54,8 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
     tenth_year = serializers.IntegerField(required=True)
     
     # Performance (Required)
-    attendance_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
-    backlogs_count = serializers.IntegerField(default=0)
+    attendance_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=True)
+    backlogs_count = serializers.IntegerField(required=True)
     has_active_backlogs = serializers.BooleanField(default=False)
     
     # Batch (Required)
@@ -76,6 +76,12 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
     work_experience_duration = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
     
     certifications = serializers.CharField(required=False, allow_blank=True, allow_null=True, help_text='List of certifications')
+
+    # Documents (Required during registration)
+    resume_file = serializers.FileField(required=True)
+    certificates_files = serializers.FileField(required=True)
+    marksheets_files = serializers.FileField(required=True)
+    other_documents = serializers.FileField(required=True)
     
     class Meta:
         model = User
@@ -95,7 +101,7 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             # Professional Information
             'technical_skills', 'internship_company', 'internship_duration', 'internship_description',
             'work_experience_company', 'work_experience_role', 'work_experience_duration',
-            'certifications'
+            'certifications', 'resume_file', 'certificates_files', 'marksheets_files', 'other_documents'
         )
     
     def validate_mrce_email(self, value):
@@ -136,17 +142,17 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             'permanent_address': validated_data.pop('permanent_address'),
             'department': validated_data.pop('department'),
             'course_name': validated_data.pop('course_name'),
-            'course_percentage': validated_data.pop('course_percentage', None),
-            'cgpa': validated_data.pop('cgpa', None),
-            'sgpa': validated_data.pop('sgpa', None),
+            'course_percentage': validated_data.pop('course_percentage'),
+            'cgpa': validated_data.pop('cgpa'),
+            'sgpa': validated_data.pop('sgpa'),
             'intermediate_percentage': validated_data.pop('intermediate_percentage'),
             'intermediate_board': validated_data.pop('intermediate_board'),
             'intermediate_year': validated_data.pop('intermediate_year'),
             'tenth_percentage': validated_data.pop('tenth_percentage'),
             'tenth_board': validated_data.pop('tenth_board'),
             'tenth_year': validated_data.pop('tenth_year'),
-            'attendance_percentage': validated_data.pop('attendance_percentage', None),
-            'backlogs_count': validated_data.pop('backlogs_count', 0),
+            'attendance_percentage': validated_data.pop('attendance_percentage'),
+            'backlogs_count': validated_data.pop('backlogs_count'),
             'has_active_backlogs': validated_data.pop('has_active_backlogs', False),
             'student_batch_start_year': validated_data.pop('student_batch_start_year'),
             'student_batch_end_year': validated_data.pop('student_batch_end_year'),
@@ -158,6 +164,10 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             'work_experience_role': validated_data.pop('work_experience_role', None),
             'work_experience_duration': validated_data.pop('work_experience_duration', None),
             'certifications': validated_data.pop('certifications', None),
+            'resume_file': validated_data.pop('resume_file'),
+            'certificates_files': validated_data.pop('certificates_files'),
+            'marksheets_files': validated_data.pop('marksheets_files'),
+            'other_documents': validated_data.pop('other_documents'),
         }
         
         # Remove password2
@@ -480,6 +490,29 @@ class StudentProfileCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentProfile
         exclude = ('user', 'created_at', 'updated_at')
+
+
+class StudentProfileStudentUpdateSerializer(serializers.ModelSerializer):
+    """Student can update only evolving fields before passout."""
+
+    class Meta:
+        model = StudentProfile
+        fields = (
+            'resume_file',
+            'backlogs_count',
+            'has_active_backlogs',
+            'course_percentage',
+            'cgpa',
+            'sgpa',
+        )
+
+
+class StudentPassoutUpdateSerializer(serializers.Serializer):
+    """Faculty/HOD marks student passout status."""
+
+    student_id = serializers.IntegerField(required=True)
+    is_passed_out = serializers.BooleanField(required=True)
+    remarks = serializers.CharField(required=False, allow_blank=True)
 
 
 class FacultyProfileSerializer(serializers.ModelSerializer):
