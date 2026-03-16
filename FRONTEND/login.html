@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MRCE Portal Login</title>
+    <link rel="icon" type="image/png" href="./static/images/assets_favicon.png">
+    <link rel="stylesheet" href="./static/auth.css">
+</head>
+<body>
+    <main class="auth-shell">
+        <section class="auth-panel">
+            <header>
+                <p class="kicker">MRCE Placement Portal</p>
+                <h1>Role Login</h1>
+                <p class="sub">Access your portal with automatic token refresh support.</p>
+            </header>
+
+            <form id="login-form" class="card">
+                <label for="role">Role</label>
+                <select id="role" name="role">
+                    <option value="student">Student</option>
+                    <option value="faculty">Faculty</option>
+                    <option value="board_member">Board Member / HOD</option>
+                    <option value="hr">HR</option>
+                </select>
+
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" required placeholder="name@mrce.in or hr@company.com">
+
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" required>
+
+                <details>
+                    <summary>Advanced backend fallback</summary>
+                    <label for="deployed-url">Render URL (optional fallback)</label>
+                    <input id="deployed-url" name="deployed-url" type="url" placeholder="https://your-render-app.onrender.com">
+                </details>
+
+                <button type="submit">Login</button>
+            </form>
+
+            <section class="card">
+                <h2>Session</h2>
+                <p id="status">Not logged in.</p>
+                <div class="actions">
+                    <button id="btn-profile" type="button">Call Profile API</button>
+                    <button id="btn-refresh" type="button">Force Refresh Token</button>
+                    <button id="btn-logout" type="button">Logout</button>
+                </div>
+                <pre id="output" aria-live="polite"></pre>
+            </section>
+
+            <p class="back-link"><a href="./index.html">Back to landing page</a></p>
+        </section>
+    </main>
+
+    <script src="./static/auth.js"></script>
+</body>
+</html>
