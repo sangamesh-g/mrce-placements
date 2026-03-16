@@ -304,6 +304,57 @@ class BoardMemberProfile(models.Model):
         return f"{self.full_name} - {self.get_designation_display()}"
 
 
+class HODProfile(models.Model):
+    """Dedicated HOD mapping with one HOD per department."""
+
+    board_member = models.OneToOneField(
+        BoardMemberProfile,
+        on_delete=models.CASCADE,
+        related_name='hod_profile'
+    )
+    department = models.OneToOneField(
+        Department,
+        on_delete=models.CASCADE,
+        related_name='hod_profile'
+    )
+    assigned_by = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name='assigned_hod_profiles'
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'HOD Profile'
+        verbose_name_plural = 'HOD Profiles'
+
+    def clean(self):
+        if self.board_member.designation != 'hod':
+            raise ValidationError({'board_member': 'Selected board member must have HOD designation.'})
+
+        if self.board_member.department_id != self.department_id:
+            raise ValidationError({'department': 'HOD department must match board member department.'})
+
+        if self.assigned_by.role != 'board_member':
+            raise ValidationError({'assigned_by': 'Only board members can assign HOD profiles.'})
+
+        try:
+            assigned_by_profile = self.assigned_by.board_member_profile
+        except BoardMemberProfile.DoesNotExist:
+            raise ValidationError({'assigned_by': 'Assigner must have a board member profile.'})
+
+        if assigned_by_profile.designation not in ('tpo', 'principal'):
+            raise ValidationError({'assigned_by': 'Only TPO or Principal can assign HOD profiles.'})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"HOD: {self.board_member.full_name} ({self.department.code})"
+
+
 class HRProfile(models.Model):
     """Profile for HR users"""
 
