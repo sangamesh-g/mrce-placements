@@ -167,6 +167,11 @@ class StudentProfile(models.Model):
     work_experience_duration = models.CharField(max_length=100, blank=True, null=True)
     
     certifications = models.TextField(blank=True, null=True, help_text='List of certifications')
+
+    # Professional Links
+    linkedin_url = models.URLField(blank=True, null=True)
+    github_url = models.URLField(blank=True, null=True)
+    project_links = models.JSONField(default=list, blank=True)
     
     # Documents
     resume_file = models.FileField(upload_to='resumes/', null=True, blank=True)

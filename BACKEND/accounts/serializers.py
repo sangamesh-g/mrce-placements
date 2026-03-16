@@ -77,6 +77,15 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
     
     certifications = serializers.CharField(required=False, allow_blank=True, allow_null=True, help_text='List of certifications')
 
+    # Professional Links (Optional)
+    linkedin_url = serializers.URLField(required=False, allow_blank=True, allow_null=True)
+    github_url = serializers.URLField(required=False, allow_blank=True, allow_null=True)
+    project_links = serializers.ListField(
+        child=serializers.URLField(),
+        required=False,
+        allow_empty=True
+    )
+
     # Documents (Required during registration)
     resume_file = serializers.FileField(required=True)
     certificates_files = serializers.FileField(required=True)
@@ -101,7 +110,8 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             # Professional Information
             'technical_skills', 'internship_company', 'internship_duration', 'internship_description',
             'work_experience_company', 'work_experience_role', 'work_experience_duration',
-            'certifications', 'resume_file', 'certificates_files', 'marksheets_files', 'other_documents'
+            'certifications', 'linkedin_url', 'github_url', 'project_links',
+            'resume_file', 'certificates_files', 'marksheets_files', 'other_documents'
         )
     
     def validate_mrce_email(self, value):
@@ -164,6 +174,9 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             'work_experience_role': validated_data.pop('work_experience_role', None),
             'work_experience_duration': validated_data.pop('work_experience_duration', None),
             'certifications': validated_data.pop('certifications', None),
+            'linkedin_url': validated_data.pop('linkedin_url', None),
+            'github_url': validated_data.pop('github_url', None),
+            'project_links': validated_data.pop('project_links', []),
             'resume_file': validated_data.pop('resume_file'),
             'certificates_files': validated_data.pop('certificates_files'),
             'marksheets_files': validated_data.pop('marksheets_files'),
@@ -495,6 +508,14 @@ class StudentProfileCreateSerializer(serializers.ModelSerializer):
 class StudentProfileStudentUpdateSerializer(serializers.ModelSerializer):
     """Student can update only evolving fields before passout."""
 
+    linkedin_url = serializers.URLField(required=False, allow_blank=True, allow_null=True)
+    github_url = serializers.URLField(required=False, allow_blank=True, allow_null=True)
+    project_links = serializers.ListField(
+        child=serializers.URLField(),
+        required=False,
+        allow_empty=True
+    )
+
     class Meta:
         model = StudentProfile
         fields = (
@@ -504,6 +525,9 @@ class StudentProfileStudentUpdateSerializer(serializers.ModelSerializer):
             'course_percentage',
             'cgpa',
             'sgpa',
+            'linkedin_url',
+            'github_url',
+            'project_links',
         )
 
 
