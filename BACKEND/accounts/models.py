@@ -305,6 +305,12 @@ class BoardMemberProfile(models.Model):
             raise ValidationError({'department': 'Department is required for HOD designation.'})
         if self.designation != 'hod' and self.department is not None:
             raise ValidationError({'department': 'Only HOD can be assigned to a department.'})
+        if self.designation in {'tpo', 'principal'}:
+            existing = BoardMemberProfile.objects.filter(designation=self.designation).exclude(pk=self.pk)
+            if existing.exists():
+                raise ValidationError({
+                    'designation': f'Only one {self.get_designation_display()} account is allowed.'
+                })
     
     def __str__(self):
         return f"{self.full_name} - {self.get_designation_display()}"

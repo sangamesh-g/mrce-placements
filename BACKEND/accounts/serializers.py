@@ -332,12 +332,18 @@ class BoardMemberRegistrationSerializer(serializers.ModelSerializer):
                 {"password": "Password fields didn't match."}
             )
 
-        if attrs.get('designation') == 'hod' and not attrs.get('department'):
+        designation = attrs.get('designation')
+        if designation in {'tpo', 'principal'} and BoardMemberProfile.objects.filter(designation=designation).exists():
+            raise serializers.ValidationError({
+                'designation': f"Only one {dict(BoardMemberProfile.DESIGNATION_CHOICES)[designation]} account is allowed."
+            })
+
+        if designation == 'hod' and not attrs.get('department'):
             raise serializers.ValidationError(
                 {"department": "Department is required for HOD designation."}
             )
 
-        if attrs.get('designation') != 'hod' and attrs.get('department') is not None:
+        if designation != 'hod' and attrs.get('department') is not None:
             raise serializers.ValidationError(
                 {"department": "Only HOD can be assigned to a department."}
             )
