@@ -615,3 +615,11 @@ class StudentActivationSerializer(serializers.Serializer):
     student_id = serializers.IntegerField(required=True)
     active = serializers.BooleanField(required=True)
     remarks = serializers.CharField(required=False, allow_blank=True)
+
+
+class FacultyVerificationSerializer(serializers.Serializer):
+    """Serializer for board member to verify faculty accounts."""
+
+    faculty_id = serializers.IntegerField(required=True)
+    verified = serializers.BooleanField(required=True)
+    remarks = serializers.CharField(required=False, allow_blank=True)

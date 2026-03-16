@@ -20,7 +20,7 @@ from .serializers import (
     HRProfileSerializer, HRProfileCreateSerializer,
     DepartmentSerializer, DepartmentCreateSerializer,
     HODProfileSerializer, HODAssignmentSerializer,
-    StudentVerificationSerializer, StudentActivationSerializer
+    StudentVerificationSerializer, StudentActivationSerializer, FacultyVerificationSerializer
 )
 from .permissions import (
     IsStudent,
@@ -756,6 +756,66 @@ class BoardMemberActivateStudentView(APIView):
         except (User.DoesNotExist, StudentProfile.DoesNotExist):
             return Response({
                 'error': 'Student not found'
+            }, status=status.HTTP_404_NOT_FOUND)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Verify Faculty Account',
+    description='Board members can verify faculty accounts. TPO/Principal can verify all faculties; HOD can verify only faculty in their own department.',
+    request=FacultyVerificationSerializer,
+    responses={
+        200: UserSerializer,
+        403: OpenApiTypes.OBJECT,
+        404: OpenApiTypes.OBJECT,
+    },
+)
+class BoardMemberVerifyFacultyView(APIView):
+    """Verify faculty account by board member."""
+    permission_classes = (IsAuthenticated, IsBoardMember)
+
+    def post(self, request):
+        serializer = FacultyVerificationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        faculty_id = serializer.validated_data['faculty_id']
+        verified = serializer.validated_data['verified']
+        board_profile = getattr(request.user, 'board_member_profile', None)
+
+        if board_profile is None:
+            return Response({'error': 'Board member profile not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        can_manage_all = board_profile.designation in ('tpo', 'principal')
+        can_manage_department = board_profile.designation == 'hod' and board_profile.department is not None
+
+        if not can_manage_all and not can_manage_department:
+            return Response({'error': 'You do not have permission to verify faculty.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            user = User.objects.get(id=faculty_id, role='faculty')
+            faculty_profile = FacultyProfile.objects.get(user=user)
+
+            if can_manage_department:
+                faculty_department = faculty_profile.department.strip().lower()
+                matches_department = (
+                    faculty_department == board_profile.department.name.strip().lower()
+                    or faculty_department == board_profile.department.code.strip().lower()
+                )
+                if not matches_department:
+                    return Response({
+                        'error': 'HOD can verify faculty only from their own department.'
+                    }, status=status.HTTP_403_FORBIDDEN)
+
+            user.is_verified = verified
+            user.save()
+
+            return Response({
+                'message': f'Faculty {"verified" if verified else "unverified"} successfully',
+                'user': UserSerializer(user).data
+            }, status=status.HTTP_200_OK)
+        except (User.DoesNotExist, FacultyProfile.DoesNotExist):
+            return Response({
+                'error': 'Faculty not found'
             }, status=status.HTTP_404_NOT_FOUND)
 
 
