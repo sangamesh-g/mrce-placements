@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
 
-from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile, HRProfile
+from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HRProfile
 from .serializers import (
     FacultyRegistrationSerializer, BoardMemberRegistrationSerializer, HRRegistrationSerializer,
     StudentRegistrationSerializer, LoginSerializer, UserSerializer,
@@ -17,6 +17,7 @@ from .serializers import (
     FacultyProfileSerializer, FacultyProfileCreateSerializer,
     BoardMemberProfileSerializer, BoardMemberProfileCreateSerializer,
     HRProfileSerializer, HRProfileCreateSerializer,
+    DepartmentSerializer, DepartmentCreateSerializer,
     StudentVerificationSerializer, StudentActivationSerializer
 )
 
@@ -51,6 +52,20 @@ class IsHR(permissions.BasePermission):
     """Permission for HR role"""
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.role == 'hr'
+
+
+class IsTPOOrPrincipal(permissions.BasePermission):
+    """Permission for board members with TPO/Principal designation."""
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated or request.user.role != 'board_member':
+            return False
+
+        try:
+            profile = request.user.board_member_profile
+        except BoardMemberProfile.DoesNotExist:
+            return False
+
+        return profile.designation in ('tpo', 'principal')
 
 
 # ============= AUTHENTICATION APIs =============
@@ -549,6 +564,31 @@ class BoardMemberStudentListView(generics.ListAPIView):
 
     def get_queryset(self):
         return StudentProfile.objects.select_related('user').filter(user__is_verified=True)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Create or List Departments',
+    description='Only board members with TPO or Principal designation can create departments. One HOD can be assigned per department.',
+    responses={200: DepartmentSerializer(many=True), 201: DepartmentSerializer},
+)
+class DepartmentListCreateView(generics.ListCreateAPIView):
+    """Department list/create management for TPO and Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+
+    def get_queryset(self):
+        return Department.objects.select_related('created_by').all().order_by('code')
+
+    def get_serializer_class(self):
+        if self.request.method == 'POST':
+            return DepartmentCreateSerializer
+        return DepartmentSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        department = serializer.save(created_by=request.user)
+        return Response(DepartmentSerializer(department).data, status=status.HTTP_201_CREATED)
 
 
 # ============= HR APIs =============

@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile, HRProfile, validate_mrce_email
+from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HRProfile, validate_mrce_email
 
 
 class StudentRegistrationSerializer(serializers.ModelSerializer):
@@ -279,6 +279,11 @@ class BoardMemberRegistrationSerializer(serializers.ModelSerializer):
         choices=['tpo', 'principal', 'coordinator', 'cell_member', 'hod', 'dean'],
         required=True
     )
+    department = serializers.PrimaryKeyRelatedField(
+        queryset=Department.objects.all(),
+        required=False,
+        allow_null=True
+    )
     phone_number = serializers.CharField(max_length=15, required=True)
     personal_email = serializers.EmailField(required=True)
     
@@ -286,7 +291,7 @@ class BoardMemberRegistrationSerializer(serializers.ModelSerializer):
         model = User
         fields = (
             'mrce_email', 'password', 'password2',
-            'full_name', 'designation', 'phone_number', 'personal_email'
+            'full_name', 'designation', 'department', 'phone_number', 'personal_email'
         )
     
     def validate_mrce_email(self, value):
@@ -303,6 +308,16 @@ class BoardMemberRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"password": "Password fields didn't match."}
             )
+
+        if attrs.get('designation') == 'hod' and not attrs.get('department'):
+            raise serializers.ValidationError(
+                {"department": "Department is required for HOD designation."}
+            )
+
+        if attrs.get('designation') != 'hod' and attrs.get('department') is not None:
+            raise serializers.ValidationError(
+                {"department": "Only HOD can be assigned to a department."}
+            )
         return attrs
     
     @transaction.atomic
@@ -312,6 +327,7 @@ class BoardMemberRegistrationSerializer(serializers.ModelSerializer):
         profile_data = {
             'full_name': validated_data.pop('full_name'),
             'designation': validated_data.pop('designation'),
+            'department': validated_data.pop('department', None),
             'phone_number': validated_data.pop('phone_number'),
             'personal_email': validated_data.pop('personal_email'),
         }
@@ -503,6 +519,17 @@ class BoardMemberProfileCreateSerializer(serializers.ModelSerializer):
         model = BoardMemberProfile
         exclude = ('user', 'created_at', 'updated_at')
 
+    def validate(self, attrs):
+        designation = attrs.get('designation', getattr(self.instance, 'designation', None))
+        department = attrs.get('department', getattr(self.instance, 'department', None))
+
+        if designation == 'hod' and not department:
+            raise serializers.ValidationError({'department': 'Department is required for HOD designation.'})
+        if designation != 'hod' and department is not None:
+            raise serializers.ValidationError({'department': 'Only HOD can be assigned to a department.'})
+
+        return attrs
+
 
 class HRProfileSerializer(serializers.ModelSerializer):
     """Serializer for HR profile"""
@@ -521,6 +548,25 @@ class HRProfileCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = HRProfile
         exclude = ('user', 'created_at', 'updated_at')
+
+
+class DepartmentSerializer(serializers.ModelSerializer):
+    """Serializer for department details."""
+
+    created_by_email = serializers.CharField(source='created_by.mrce_email', read_only=True)
+
+    class Meta:
+        model = Department
+        fields = ('id', 'name', 'code', 'created_by', 'created_by_email', 'created_at', 'updated_at')
+        read_only_fields = ('id', 'created_by', 'created_by_email', 'created_at', 'updated_at')
+
+
+class DepartmentCreateSerializer(serializers.ModelSerializer):
+    """Serializer for creating departments."""
+
+    class Meta:
+        model = Department
+        fields = ('name', 'code')
 
 
 class StudentVerificationSerializer(serializers.Serializer):

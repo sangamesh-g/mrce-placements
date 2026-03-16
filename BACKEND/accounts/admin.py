@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile, HRProfile
+from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HRProfile
 
 
 @admin.register(User)
@@ -79,9 +79,18 @@ class FacultyProfileAdmin(admin.ModelAdmin):
 class BoardMemberProfileAdmin(admin.ModelAdmin):
     """Admin interface for Board Member Profile"""
     
-    list_display = ('full_name', 'designation', 'user')
-    list_filter = ('designation',)
+    list_display = ('full_name', 'designation', 'department', 'user')
+    list_filter = ('designation', 'department')
     search_fields = ('full_name', 'user__mrce_email')
+    readonly_fields = ('created_at', 'updated_at')
+
+
+@admin.register(Department)
+class DepartmentAdmin(admin.ModelAdmin):
+    """Admin interface for Department."""
+
+    list_display = ('code', 'name', 'created_by', 'created_at')
+    search_fields = ('code', 'name', 'created_by__mrce_email')
     readonly_fields = ('created_at', 'updated_at')
 
 

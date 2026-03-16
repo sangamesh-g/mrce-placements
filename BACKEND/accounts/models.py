@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator
+from django.db.models import Q
 from django.utils import timezone
 
 
@@ -209,6 +210,47 @@ class FacultyProfile(models.Model):
         return f"{self.full_name} - {self.designation}"
 
 
+class Department(models.Model):
+    """Academic department managed by placement board leadership."""
+
+    name = models.CharField(max_length=100, unique=True)
+    code = models.CharField(max_length=20, unique=True)
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name='created_departments'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Department'
+        verbose_name_plural = 'Departments'
+        ordering = ['code']
+
+    def clean(self):
+        """Only TPO/Principal board members can create departments."""
+        if self.created_by.role != 'board_member':
+            raise ValidationError('Only board members can create departments.')
+
+        try:
+            profile = self.created_by.board_member_profile
+        except BoardMemberProfile.DoesNotExist:
+            raise ValidationError('Board member profile is required to create departments.')
+
+        if profile.designation not in ('tpo', 'principal'):
+            raise ValidationError('Only TPO or Principal can create departments.')
+
+    def save(self, *args, **kwargs):
+        self.name = self.name.strip()
+        self.code = self.code.strip().upper()
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.code} - {self.name}"
+
+
 class BoardMemberProfile(models.Model):
     """Profile for placement board members"""
     
@@ -225,6 +267,14 @@ class BoardMemberProfile(models.Model):
     
     full_name = models.CharField(max_length=200)
     designation = models.CharField(max_length=20, choices=DESIGNATION_CHOICES)
+    department = models.ForeignKey(
+        Department,
+        on_delete=models.SET_NULL,
+        related_name='board_members',
+        null=True,
+        blank=True,
+        help_text='Required when designation is HOD.'
+    )
     
     phone_number = models.CharField(max_length=15)
     personal_email = models.EmailField()
@@ -236,6 +286,19 @@ class BoardMemberProfile(models.Model):
     class Meta:
         verbose_name = 'Board Member Profile'
         verbose_name_plural = 'Board Member Profiles'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['department'],
+                condition=Q(designation='hod'),
+                name='unique_hod_per_department',
+            ),
+        ]
+
+    def clean(self):
+        if self.designation == 'hod' and not self.department:
+            raise ValidationError({'department': 'Department is required for HOD designation.'})
+        if self.designation != 'hod' and self.department is not None:
+            raise ValidationError({'department': 'Only HOD can be assigned to a department.'})
     
     def __str__(self):
         return f"{self.full_name} - {self.get_designation_display()}"

@@ -7,7 +7,7 @@ from .views import (
     # Faculty
     FacultyProfileView, FacultyStudentListView, FacultyVerifyStudentView,
     # Board Member
-    BoardMemberProfileView, BoardMemberStudentListView, BoardMemberActivateStudentView,
+    BoardMemberProfileView, BoardMemberStudentListView, BoardMemberActivateStudentView, DepartmentListCreateView,
     # HR
     HRProfileView, HRStudentListView,
     # Admin
@@ -35,6 +35,7 @@ urlpatterns = [
     path('board/profile/', BoardMemberProfileView.as_view(), name='board_profile'),
     path('board/students/', BoardMemberStudentListView.as_view(), name='board_students'),
     path('board/activate-student/', BoardMemberActivateStudentView.as_view(), name='board_activate_student'),
+    path('board/departments/', DepartmentListCreateView.as_view(), name='board_departments'),
 
     # ============= HR APIs =============
     path('hr/profile/', HRProfileView.as_view(), name='hr_profile'),
