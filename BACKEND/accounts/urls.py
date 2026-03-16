@@ -1,13 +1,15 @@
 from django.urls import path
 from .views import (
     # Authentication
-    StudentRegisterView, FacultyRegisterView, BoardMemberRegisterView, LoginView, UserProfileView,
+    StudentRegisterView, FacultyRegisterView, BoardMemberRegisterView, HRRegisterView, LoginView, UserProfileView,
     # Student
     StudentProfileView,
     # Faculty
     FacultyProfileView, FacultyStudentListView, FacultyVerifyStudentView,
     # Board Member
     BoardMemberProfileView, BoardMemberStudentListView, BoardMemberActivateStudentView,
+    # HR
+    HRProfileView, HRStudentListView,
     # Admin
     ManageUsersView,
 )
@@ -17,6 +19,7 @@ urlpatterns = [
     path('auth/register-student/', StudentRegisterView.as_view(), name='student_register'),
     path('auth/register-faculty/', FacultyRegisterView.as_view(), name='faculty_register'),
     path('auth/register-board-member/', BoardMemberRegisterView.as_view(), name='board_member_register'),
+    path('auth/register-hr/', HRRegisterView.as_view(), name='hr_register'),
     path('auth/login/', LoginView.as_view(), name='auth_login'),
     path('auth/profile/', UserProfileView.as_view(), name='auth_profile'),
     
@@ -32,6 +35,10 @@ urlpatterns = [
     path('board/profile/', BoardMemberProfileView.as_view(), name='board_profile'),
     path('board/students/', BoardMemberStudentListView.as_view(), name='board_students'),
     path('board/activate-student/', BoardMemberActivateStudentView.as_view(), name='board_activate_student'),
+
+    # ============= HR APIs =============
+    path('hr/profile/', HRProfileView.as_view(), name='hr_profile'),
+    path('hr/students/', HRStudentListView.as_view(), name='hr_students'),
     
     # ============= ADMIN APIs =============
     # Note: Superusers can only be created using 'python manage.py createsuperuser'

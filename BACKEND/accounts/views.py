@@ -2,21 +2,21 @@ from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.parsers import JSONParser
+from rest_framework.parsers import JSONParser, FormParser, MultiPartParser
 from rest_framework_simplejwt.tokens import RefreshToken
-from django.contrib.auth import authenticate
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
 
-from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile
+from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile, HRProfile
 from .serializers import (
-    FacultyRegistrationSerializer, BoardMemberRegistrationSerializer,
+    FacultyRegistrationSerializer, BoardMemberRegistrationSerializer, HRRegistrationSerializer,
     StudentRegistrationSerializer, LoginSerializer, UserSerializer,
     StudentProfileSerializer, StudentProfileCreateSerializer,
     FacultyProfileSerializer, FacultyProfileCreateSerializer,
     BoardMemberProfileSerializer, BoardMemberProfileCreateSerializer,
+    HRProfileSerializer, HRProfileCreateSerializer,
     StudentVerificationSerializer, StudentActivationSerializer
 )
 
@@ -45,6 +45,12 @@ class IsSuperuser(permissions.BasePermission):
     """Permission for superuser"""
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.is_superuser
+
+
+class IsHR(permissions.BasePermission):
+    """Permission for HR role"""
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role == 'hr'
 
 
 # ============= AUTHENTICATION APIs =============
@@ -241,8 +247,47 @@ class BoardMemberRegisterView(generics.CreateAPIView):
 
 @extend_schema(
     tags=['Authentication'],
+    summary='Register HR with Profile',
+    description='Register a new HR account with profile details. HR can use company email domains.',
+    request=HRRegistrationSerializer,
+    responses={201: UserSerializer, 400: OpenApiTypes.OBJECT},
+    examples=[
+        OpenApiExample(
+            'HR Registration Example',
+            value={
+                "mrce_email": "hr@mrce.in",
+                "password": "SecurePass123!",
+                "password2": "SecurePass123!",
+                "full_name": "Recruiter Name",
+                "company_name": "ABC Corp",
+                "designation": "Senior HR",
+                "phone_number": "9876543210",
+                "personal_email": "hr@abccorp.com"
+            },
+            request_only=True,
+        )
+    ]
+)
+class HRRegisterView(generics.CreateAPIView):
+    """HR registration endpoint"""
+    permission_classes = (AllowAny,)
+    serializer_class = HRRegistrationSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+
+        return Response({
+            'user': UserSerializer(user).data,
+            'message': 'HR registration successful. Please wait for verification.',
+        }, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(
+    tags=['Authentication'],
     summary='User Login',
-    description='Login with MRCE email and password. Returns JWT access and refresh tokens.',
+    description='Login with email and password. Accepts either mrce_email or email field. Returns JWT access and refresh tokens.',
     request=LoginSerializer,
     responses={
         200: OpenApiTypes.OBJECT,
@@ -281,13 +326,13 @@ class BoardMemberRegisterView(generics.CreateAPIView):
 class LoginView(APIView):
     """User login endpoint"""
     permission_classes = (AllowAny,)
-    parser_classes = [JSONParser]
+    parser_classes = [JSONParser, FormParser, MultiPartParser]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        mrce_email = serializer.validated_data['mrce_email'].lower()
+        mrce_email = serializer.validated_data['mrce_email']
         password = serializer.validated_data['password']
 
         # ModelBackend excludes inactive users in authenticate(), so check
@@ -504,6 +549,63 @@ class BoardMemberStudentListView(generics.ListAPIView):
 
     def get_queryset(self):
         return StudentProfile.objects.select_related('user').filter(user__is_verified=True)
+
+
+# ============= HR APIs =============
+
+@extend_schema(
+    tags=['HR'],
+    summary='Get or Update HR Profile',
+    description='Retrieve or update the HR profile. Profile is auto-created if not exists.',
+    responses={200: HRProfileSerializer},
+)
+class HRProfileView(generics.RetrieveUpdateAPIView):
+    """HR profile management"""
+    permission_classes = (IsAuthenticated, IsHR)
+    serializer_class = HRProfileSerializer
+
+    def get_object(self):
+        profile, created = HRProfile.objects.get_or_create(
+            user=self.request.user,
+            defaults={
+                'full_name': self.request.user.mrce_email,
+                'company_name': 'Unknown Company',
+                'designation': 'HR',
+                'phone_number': '',
+                'personal_email': self.request.user.mrce_email,
+            }
+        )
+        return profile
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = HRProfileCreateSerializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+
+        return Response(
+            HRProfileSerializer(instance).data,
+            status=status.HTTP_200_OK
+        )
+
+
+@extend_schema(
+    tags=['HR'],
+    summary='List Active Students',
+    description='HR users can view verified and active student profiles.',
+    responses={200: StudentProfileSerializer(many=True)},
+)
+class HRStudentListView(generics.ListAPIView):
+    """View students available for placements"""
+    permission_classes = (IsAuthenticated, IsHR)
+    serializer_class = StudentProfileSerializer
+
+    def get_queryset(self):
+        return StudentProfile.objects.select_related('user').filter(
+            user__is_verified=True,
+            user__is_active=True
+        )
 
 
 @extend_schema(

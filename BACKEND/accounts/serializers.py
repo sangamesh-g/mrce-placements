@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile, validate_mrce_email
+from .models import User, StudentProfile, FacultyProfile, BoardMemberProfile, HRProfile, validate_mrce_email
 
 
 class StudentRegistrationSerializer(serializers.ModelSerializer):
@@ -332,15 +332,94 @@ class BoardMemberRegistrationSerializer(serializers.ModelSerializer):
         return user
 
 
+class HRRegistrationSerializer(serializers.ModelSerializer):
+    """Serializer for HR registration"""
+
+    # User fields
+    mrce_email = serializers.EmailField(required=True)
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        validators=[validate_password],
+        style={'input_type': 'password'}
+    )
+    password2 = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'},
+        label='Confirm Password'
+    )
+
+    # HR Profile fields
+    full_name = serializers.CharField(max_length=200, required=True)
+    company_name = serializers.CharField(max_length=200, required=True)
+    designation = serializers.CharField(max_length=100, required=True)
+    phone_number = serializers.CharField(max_length=15, required=True)
+    personal_email = serializers.EmailField(required=True)
+
+    class Meta:
+        model = User
+        fields = (
+            'mrce_email', 'password', 'password2',
+            'full_name', 'company_name', 'designation', 'phone_number', 'personal_email'
+        )
+
+    def validate_mrce_email(self, value):
+        """Normalize HR login email (any valid domain is allowed)."""
+        return value.lower()
+
+    def validate(self, attrs):
+        """Validate password match"""
+        if attrs['password'] != attrs['password2']:
+            raise serializers.ValidationError(
+                {"password": "Password fields didn't match."}
+            )
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        """Create user and HR profile in one transaction"""
+        profile_data = {
+            'full_name': validated_data.pop('full_name'),
+            'company_name': validated_data.pop('company_name'),
+            'designation': validated_data.pop('designation'),
+            'phone_number': validated_data.pop('phone_number'),
+            'personal_email': validated_data.pop('personal_email'),
+        }
+
+        validated_data.pop('password2')
+
+        user = User.objects.create_user(
+            mrce_email=validated_data['mrce_email'],
+            password=validated_data['password'],
+            role='hr'
+        )
+
+        HRProfile.objects.create(user=user, **profile_data)
+
+        return user
+
+
 class LoginSerializer(serializers.Serializer):
     """Serializer for user login"""
-    
-    mrce_email = serializers.EmailField(required=True)
+
+    mrce_email = serializers.EmailField(required=False)
+    email = serializers.EmailField(required=False)
     password = serializers.CharField(
         required=True,
         write_only=True,
         style={'input_type': 'password'}
     )
+
+    def validate(self, attrs):
+        """Accept login email from either mrce_email or email field."""
+        login_email = attrs.get('mrce_email') or attrs.get('email')
+        if not login_email:
+            raise serializers.ValidationError({
+                'mrce_email': 'Provide either mrce_email or email.'
+            })
+        attrs['mrce_email'] = login_email.lower()
+        return attrs
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -422,6 +501,25 @@ class BoardMemberProfileCreateSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = BoardMemberProfile
+        exclude = ('user', 'created_at', 'updated_at')
+
+
+class HRProfileSerializer(serializers.ModelSerializer):
+    """Serializer for HR profile"""
+
+    user = UserSerializer(read_only=True)
+
+    class Meta:
+        model = HRProfile
+        fields = '__all__'
+        read_only_fields = ('user', 'created_at', 'updated_at')
+
+
+class HRProfileCreateSerializer(serializers.ModelSerializer):
+    """Serializer for creating HR profile"""
+
+    class Meta:
+        model = HRProfile
         exclude = ('user', 'created_at', 'updated_at')
 
 

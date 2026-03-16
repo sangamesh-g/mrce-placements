@@ -20,7 +20,10 @@ class CustomUserManager(BaseUserManager):
             raise ValueError('The MRCE Email field must be set')
         
         mrce_email = self.normalize_email(mrce_email)
-        validate_mrce_email(mrce_email)
+        role = extra_fields.get('role')
+        # HR users can register with their company domain email.
+        if role != 'hr':
+            validate_mrce_email(mrce_email)
         
         extra_fields.setdefault('is_active', False)
         extra_fields.setdefault('is_verified', False)
@@ -51,13 +54,14 @@ class User(AbstractBaseUser, PermissionsMixin):
         ('student', 'Student'),
         ('faculty', 'Faculty'),
         ('board_member', 'Placement Board Member'),
+        ('hr', 'HR'),
     )
     
     id = models.AutoField(primary_key=True)
     mrce_email = models.EmailField(
         unique=True,
-        validators=[EmailValidator(), validate_mrce_email],
-        help_text='College email address ending with @mrce.in'
+        validators=[EmailValidator()],
+        help_text='Primary login email address'
     )
     role = models.CharField(max_length=20, choices=ROLE_CHOICES)
     
@@ -235,3 +239,26 @@ class BoardMemberProfile(models.Model):
     
     def __str__(self):
         return f"{self.full_name} - {self.get_designation_display()}"
+
+
+class HRProfile(models.Model):
+    """Profile for HR users"""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='hr_profile')
+
+    full_name = models.CharField(max_length=200)
+    company_name = models.CharField(max_length=200)
+    designation = models.CharField(max_length=100)
+    phone_number = models.CharField(max_length=15)
+    personal_email = models.EmailField()
+
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'HR Profile'
+        verbose_name_plural = 'HR Profiles'
+
+    def __str__(self):
+        return f"{self.full_name} - {self.company_name}"
