@@ -5,6 +5,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.parsers import JSONParser, FormParser, MultiPartParser
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
@@ -20,52 +21,18 @@ from .serializers import (
     DepartmentSerializer, DepartmentCreateSerializer,
     StudentVerificationSerializer, StudentActivationSerializer
 )
+from .permissions import (
+    IsStudent,
+    IsFaculty,
+    IsBoardMember,
+    IsSuperuser,
+    IsHR,
+    IsTPOOrPrincipal,
+    department_filter_for_user,
+)
 
 
 # ============= CUSTOM PERMISSIONS =============
-
-class IsStudent(permissions.BasePermission):
-    """Permission for student role"""
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'student'
-
-
-class IsFaculty(permissions.BasePermission):
-    """Permission for faculty role"""
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'faculty'
-
-
-class IsBoardMember(permissions.BasePermission):
-    """Permission for board member role"""
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'board_member'
-
-
-class IsSuperuser(permissions.BasePermission):
-    """Permission for superuser"""
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.is_superuser
-
-
-class IsHR(permissions.BasePermission):
-    """Permission for HR role"""
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'hr'
-
-
-class IsTPOOrPrincipal(permissions.BasePermission):
-    """Permission for board members with TPO/Principal designation."""
-    def has_permission(self, request, view):
-        if not request.user.is_authenticated or request.user.role != 'board_member':
-            return False
-
-        try:
-            profile = request.user.board_member_profile
-        except BoardMemberProfile.DoesNotExist:
-            return False
-
-        return profile.designation in ('tpo', 'principal')
 
 
 # ============= AUTHENTICATION APIs =============
@@ -471,7 +438,10 @@ class FacultyStudentListView(generics.ListAPIView):
     serializer_class = StudentProfileSerializer
 
     def get_queryset(self):
-        return StudentProfile.objects.select_related('user').all()
+        department_filter = department_filter_for_user(self.request.user)
+        if department_filter is None:
+            return StudentProfile.objects.none()
+        return StudentProfile.objects.select_related('user').filter(department_filter)
 
 
 @extend_schema(
@@ -563,7 +533,22 @@ class BoardMemberStudentListView(generics.ListAPIView):
     serializer_class = StudentProfileSerializer
 
     def get_queryset(self):
-        return StudentProfile.objects.select_related('user').filter(user__is_verified=True)
+        base_queryset = StudentProfile.objects.select_related('user').filter(user__is_verified=True)
+
+        profile = getattr(self.request.user, 'board_member_profile', None)
+        if profile is None:
+            return StudentProfile.objects.none()
+
+        if profile.designation in ('tpo', 'principal'):
+            return base_queryset
+
+        if profile.designation == 'hod' and profile.department is not None:
+            return base_queryset.filter(
+                Q(department__iexact=profile.department.name) |
+                Q(department__iexact=profile.department.code)
+            )
+
+        return StudentProfile.objects.none()
 
 
 @extend_schema(
