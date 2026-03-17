@@ -102,88 +102,6 @@
         return sec;
     }
 
-    function renderRouteList(routes, title) {
-        if (!routes || !routes.length) {
-            return '<div class="state-empty">No URL routes available.</div>';
-        }
-        var items = routes.map(function (r) {
-            var href = r.href || '#';
-            var label = esc(r.label || href);
-            var method = r.method ? '<span class="badge badge-verified">' + esc(r.method) + '</span> ' : '';
-            var open = href.charAt(0) === '/' ? (LOCAL + href) : href;
-            return '<li class="dash-route-item">' +
-                method + '<a href="' + esc(open) + '" target="_blank" rel="noopener">' + label + '</a>' +
-                '</li>';
-        }).join('');
-        return '<div class="dash-route-box"><h3 class="dash-route-title">' + esc(title || 'URLs') + '</h3><ul class="dash-route-list">' + items + '</ul></div>';
-    }
-
-    function roleRoutes(role, designation) {
-        var commonPages = [
-            { label: 'Home', href: './index.html' },
-            { label: 'Login', href: './login.html' },
-            { label: 'Register', href: './register.html' },
-            { label: 'Dashboard', href: './dashboard.html' },
-        ];
-        var commonApis = [
-            { label: '/api/auth/profile/', href: '/api/auth/profile/', method: 'GET' },
-        ];
-
-        var routes = commonPages.concat(commonApis);
-
-        if (role === 'faculty') {
-            routes = routes.concat([
-                { label: '/api/faculty/profile/', href: '/api/faculty/profile/', method: 'GET/PATCH' },
-                { label: '/api/faculty/manage-students/', href: '/api/faculty/manage-students/', method: 'GET/POST' },
-            ]);
-        }
-
-        if (role === 'board_member' && designation === 'hod') {
-            routes = routes.concat([
-                { label: '/api/board/profile/', href: '/api/board/profile/', method: 'GET/PATCH' },
-                { label: '/api/board/manage-students/', href: '/api/board/manage-students/', method: 'GET/POST' },
-                { label: '/api/board/manage-faculty/', href: '/api/board/manage-faculty/', method: 'GET/POST' },
-            ]);
-        }
-
-        if (role === 'board_member' && (designation === 'tpo' || designation === 'principal')) {
-            routes = routes.concat([
-                { label: '/api/board/profile/', href: '/api/board/profile/', method: 'GET/PATCH' },
-                { label: '/api/board/manage-students/', href: '/api/board/manage-students/', method: 'GET/POST' },
-                { label: '/api/board/manage-faculty/', href: '/api/board/manage-faculty/', method: 'GET/POST' },
-                { label: '/api/board/manage-board-members/', href: '/api/board/manage-board-members/', method: 'GET/POST' },
-                { label: '/api/board/manage-visitors/', href: '/api/board/manage-visitors/', method: 'GET/POST' },
-                { label: '/api/board/departments/', href: '/api/board/departments/', method: 'GET/POST' },
-                { label: '/api/board/assign-hod/', href: '/api/board/assign-hod/', method: 'POST' },
-            ]);
-        }
-
-        if (role === 'student') {
-            routes = routes.concat([
-                { label: '/api/student/profile/', href: '/api/student/profile/', method: 'GET/PATCH' },
-                { label: '/api/student/mark-passout/', href: '/api/student/mark-passout/', method: 'POST' },
-            ]);
-        }
-
-        if (role === 'visitor') {
-            routes = routes.concat([
-                { label: '/api/visitor/profile/', href: '/api/visitor/profile/', method: 'GET/PATCH' },
-                { label: '/api/visitor/students/', href: '/api/visitor/students/', method: 'GET' },
-            ]);
-        }
-
-        return routes;
-    }
-
-    function buildUrlsSection(main, role, designation) {
-        var sec = createSection('urls', 'All URLs / Redirections');
-        main.appendChild(sec);
-        registerLoader('urls', function (card) {
-            card.innerHTML = renderRouteList(roleRoutes(role, designation), 'Available URLs');
-        });
-        return 'urls';
-    }
-
     /* ─── Build nav tabs ────────────────────────────────── */
     function buildNav(tabs) {
         var container = document.getElementById('dash-nav-tabs');
@@ -222,6 +140,10 @@
         'board-member': {
             endpoint: '/api/board/manage-board-members/',
             idKey: 'board_member_id',
+        },
+        'board-visitor': {
+            endpoint: '/api/board/manage-visitors/',
+            idKey: 'visitor_id',
         },
     };
 
@@ -270,8 +192,42 @@
                ' onclick="dashAction(\'' + entityType + '\',\'activate\',' + userId + ',this)">Activate</button>';
     }
 
+    function profileRowsFromObject(data) {
+        return Object.keys(data || {}).filter(function (key) {
+            return data[key] !== null && typeof data[key] !== 'object' && key !== 'created_at' && key !== 'updated_at';
+        }).map(function (key) {
+            return { key: key, value: data[key] };
+        });
+    }
+
+    function buildProfileSection(main, sectionId, title, endpoint) {
+        var sec = createSection(sectionId, title);
+        main.appendChild(sec);
+        registerLoader(sectionId, function (card) {
+            apiFetch(endpoint).then(function (res) {
+                return res.json().then(function (data) {
+                    if (!res.ok) {
+                        card.innerHTML = '<div class="state-error">Failed to load profile.</div>';
+                        return;
+                    }
+                    var rows = profileRowsFromObject(data);
+                    if (!rows.length) {
+                        card.innerHTML = '<div class="state-empty">No profile data available.</div>';
+                        return;
+                    }
+                    card.innerHTML = buildTable([
+                        { label: 'Field', render: function (row) { return esc(row.key.replace(/_/g, ' ')); } },
+                        { label: 'Value', render: function (row) { return esc(row.value); } },
+                    ], rows, 'No profile data available.');
+                });
+            });
+        });
+        return sectionId;
+    }
+
     /* ─── Faculty: verify students ──────────────────────── */
     function buildFacultyDashboard(main) {
+        buildProfileSection(main, 'faculty-profile', 'My Profile', '/api/faculty/profile/');
         var sec = createSection('my-students', 'My Department — Students');
         main.appendChild(sec);
         registerLoader('my-students', function (card) {
@@ -292,11 +248,12 @@
                 });
             });
         });
-        return ['my-students'];
+        return ['faculty-profile', 'my-students'];
     }
 
     /* ─── HOD: verify students + verify faculty ─────────── */
     function buildHODDashboard(main) {
+        buildProfileSection(main, 'board-profile', 'My Profile', '/api/board/profile/');
         var secS = createSection('dept-students', 'Department Students');
         var secF = createSection('dept-faculty',  'Department Faculty');
         main.appendChild(secS);
@@ -341,16 +298,18 @@
             });
         });
 
-        return ['dept-students', 'dept-faculty'];
+        return ['board-profile', 'dept-students', 'dept-faculty'];
     }
 
     /* ─── TPO / Principal ───────────────────────────────── */
     function buildTPODashboard(main) {
+        buildProfileSection(main, 'board-profile', 'My Profile', '/api/board/profile/');
         var secS  = createSection('all-students',   'All Students');
         var secF  = createSection('all-faculty',    'All Faculty');
         var secBM = createSection('board-members',  'Board Members');
+        var secV  = createSection('visitors',       'Visitors');
         var secD  = createSection('departments',    'Departments');
-        [secS, secF, secBM, secD].forEach(function (s) { main.appendChild(s); });
+        [secS, secF, secBM, secV, secD].forEach(function (s) { main.appendChild(s); });
 
         /* students */
         registerLoader('all-students', function (card) {
@@ -422,6 +381,27 @@
             });
         });
 
+        /* visitors */
+        registerLoader('visitors', function (card) {
+            apiFetch('/api/board/manage-visitors/').then(function (res) {
+                return res.json().then(function (data) {
+                    if (!res.ok) { card.innerHTML = '<div class="state-error">Failed to load.</div>'; return; }
+                    var rows = Array.isArray(data) ? data : (data.results || []);
+                    card.innerHTML = buildTable([
+                        { label: 'Email', render: function (r) { return esc(r.mrce_email); } },
+                        { label: 'Role', render: function (r) { return esc(r.role); } },
+                        { label: 'Status', render: function (r) { return statusBadge(r); } },
+                        { label: 'Actions', render: function (r) {
+                            var id = r.id; var btns = '';
+                            if (!r.is_verified) { btns += verifyButtons('board-visitor', id); }
+                            if (r.is_verified) { btns += activateButtons('board-visitor', id, r.is_active); }
+                            return btns || '—';
+                        }},
+                    ], rows, 'No visitors registered.');
+                });
+            });
+        });
+
         /* departments */
         registerLoader('departments', function (card) {
             apiFetch('/api/board/departments/').then(function (res) {
@@ -437,19 +417,18 @@
             });
         });
 
-        return ['all-students', 'all-faculty', 'board-members', 'departments'];
+        return ['board-profile', 'all-students', 'all-faculty', 'board-members', 'visitors', 'departments'];
     }
 
     /* ─── Student ───────────────────────────────────────── */
     function buildStudentDashboard(main) {
-        var sec = createSection('my-profile', 'My Profile');
-        sec.querySelector('.dash-card').innerHTML = '<div class="state-empty">Profile view — coming soon.</div>';
-        main.appendChild(sec);
+        buildProfileSection(main, 'my-profile', 'My Profile', '/api/student/profile/');
         return ['my-profile'];
     }
 
     /* ─── Visitor ───────────────────────────────────────── */
     function buildVisitorDashboard(main) {
+        buildProfileSection(main, 'visitor-profile', 'My Profile', '/api/visitor/profile/');
         var sec = createSection('browse-students', 'Placed Students');
         main.appendChild(sec);
         registerLoader('browse-students', function (card) {
@@ -466,7 +445,7 @@
                 });
             });
         });
-        return ['browse-students'];
+        return ['visitor-profile', 'browse-students'];
     }
 
     /* ─── Assemble dashboard by role ────────────────────── */
@@ -475,7 +454,6 @@
         var designation = user.designation || '';
         var main        = document.getElementById('dash-main');
         main.innerHTML  = '';
-        var urlTabId = buildUrlsSection(main, role, designation);
 
         /* Update navbar user info */
         var nameEl = document.getElementById('dash-user-name');
@@ -491,12 +469,12 @@
         var sections;
 
         if (role === 'faculty') {
-            tabs = [{ id: urlTabId, label: 'URLs' }, { id: 'my-students', label: 'Students' }];
+            tabs = [{ id: 'faculty-profile', label: 'Profile' }, { id: 'my-students', label: 'Students' }];
             sections = buildFacultyDashboard(main);
 
         } else if (role === 'board_member' && designation === 'hod') {
             tabs = [
-                { id: urlTabId, label: 'URLs' },
+                { id: 'board-profile', label: 'Profile' },
                 { id: 'dept-students', label: 'Students' },
                 { id: 'dept-faculty',  label: 'Faculty' },
             ];
@@ -504,20 +482,21 @@
 
         } else if (role === 'board_member' && (designation === 'tpo' || designation === 'principal')) {
             tabs = [
-                { id: urlTabId, label: 'URLs' },
+                { id: 'board-profile', label: 'Profile' },
                 { id: 'all-students',  label: 'Students' },
                 { id: 'all-faculty',   label: 'Faculty' },
                 { id: 'board-members', label: 'Board Members' },
+                { id: 'visitors',      label: 'Visitors' },
                 { id: 'departments',   label: 'Departments' },
             ];
             sections = buildTPODashboard(main);
 
         } else if (role === 'student') {
-            tabs = [{ id: urlTabId, label: 'URLs' }, { id: 'my-profile', label: 'My Profile' }];
+            tabs = [{ id: 'my-profile', label: 'My Profile' }];
             sections = buildStudentDashboard(main);
 
         } else if (role === 'visitor') {
-            tabs = [{ id: urlTabId, label: 'URLs' }, { id: 'browse-students', label: 'Browse Students' }];
+            tabs = [{ id: 'visitor-profile', label: 'Profile' }, { id: 'browse-students', label: 'Browse Students' }];
             sections = buildVisitorDashboard(main);
 
         } else {
@@ -528,7 +507,9 @@
         }
 
         buildNav(tabs);
-        showSection(urlTabId);
+        if (sections && sections.length) {
+            showSection(sections[0]);
+        }
     }
 
     /* ─── Logout ────────────────────────────────────────── */

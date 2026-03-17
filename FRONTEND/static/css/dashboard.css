@@ -273,39 +273,3 @@ body {
 .dash-stat-value { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
 .dash-stat-label { font-size: .72rem; color: var(--muted); margin-top: .15rem; }
 
-.dash-route-box {
-    padding: 1rem 1.2rem;
-}
-
-.dash-route-title {
-    font-size: .9rem;
-    margin-bottom: .75rem;
-    color: var(--ink);
-}
-
-.dash-route-list {
-    list-style: none;
-    display: grid;
-    gap: .45rem;
-    margin: 0;
-    padding: 0;
-}
-
-.dash-route-item {
-    padding: .45rem .55rem;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: #fafcfe;
-    font-size: .8rem;
-}
-
-.dash-route-item a {
-    color: var(--accent);
-    text-decoration: none;
-    margin-left: .35rem;
-    word-break: break-all;
-}
-
-.dash-route-item a:hover {
-    text-decoration: underline;
-}
