@@ -1,15 +1,15 @@
 from django.urls import path
 from .views import (
     # Authentication
-    StudentRegisterView, FacultyRegisterView, BoardMemberRegisterView, HRRegisterView, LoginView, UserProfileView,
+    StudentRegisterView, FacultyRegisterView, BoardMemberRegisterView, VisitorRegisterView, LoginView, UserProfileView,
     # Student
     StudentProfileView, MarkStudentPassoutView,
     # Faculty
     FacultyProfileView, FacultyStudentListView, FacultyVerifyStudentView,
     # Board Member
     BoardMemberProfileView, BoardMemberStudentListView, BoardMemberActivateStudentView, BoardMemberVerifyFacultyView, DepartmentListCreateView, AssignDepartmentHODView,
-    # HR
-    HRProfileView, HRStudentListView,
+    # Visitor
+    VisitorProfileView, VisitorStudentListView,
     # Admin
     ManageUsersView,
 )
@@ -19,7 +19,7 @@ urlpatterns = [
     path('auth/register-student/', StudentRegisterView.as_view(), name='student_register'),
     path('auth/register-faculty/', FacultyRegisterView.as_view(), name='faculty_register'),
     path('auth/register-board-member/', BoardMemberRegisterView.as_view(), name='board_member_register'),
-    path('auth/register-hr/', HRRegisterView.as_view(), name='hr_register'),
+    path('auth/register-visitor/', VisitorRegisterView.as_view(), name='visitor_register'),
     path('auth/login/', LoginView.as_view(), name='auth_login'),
     path('auth/profile/', UserProfileView.as_view(), name='auth_profile'),
     
@@ -40,9 +40,9 @@ urlpatterns = [
     path('board/departments/', DepartmentListCreateView.as_view(), name='board_departments'),
     path('board/assign-hod/', AssignDepartmentHODView.as_view(), name='board_assign_hod'),
 
-    # ============= HR APIs =============
-    path('hr/profile/', HRProfileView.as_view(), name='hr_profile'),
-    path('hr/students/', HRStudentListView.as_view(), name='hr_students'),
+    # ============= VISITOR APIs =============
+    path('visitor/profile/', VisitorProfileView.as_view(), name='visitor_profile'),
+    path('visitor/students/', VisitorStudentListView.as_view(), name='visitor_students'),
     
     # ============= ADMIN APIs =============
     # Note: Superusers can only be created using 'python manage.py createsuperuser'

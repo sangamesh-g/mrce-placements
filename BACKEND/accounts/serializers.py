@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HODProfile, HRProfile, validate_mrce_email
+from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HODProfile, VisitorProfile, validate_mrce_email
 
 
 class StudentRegistrationSerializer(serializers.ModelSerializer):
@@ -377,8 +377,8 @@ class BoardMemberRegistrationSerializer(serializers.ModelSerializer):
         return user
 
 
-class HRRegistrationSerializer(serializers.ModelSerializer):
-    """Serializer for HR registration"""
+class VisitorRegistrationSerializer(serializers.ModelSerializer):
+    """Serializer for visitor registration"""
 
     # User fields
     mrce_email = serializers.EmailField(required=True)
@@ -395,7 +395,7 @@ class HRRegistrationSerializer(serializers.ModelSerializer):
         label='Confirm Password'
     )
 
-    # HR Profile fields
+    # Visitor Profile fields
     full_name = serializers.CharField(max_length=200, required=True)
     company_name = serializers.CharField(max_length=200, required=True)
     designation = serializers.CharField(max_length=100, required=True)
@@ -410,7 +410,7 @@ class HRRegistrationSerializer(serializers.ModelSerializer):
         )
 
     def validate_mrce_email(self, value):
-        """Normalize HR login email (any valid domain is allowed)."""
+        """Normalize visitor login email (any valid domain is allowed)."""
         return value.lower()
 
     def validate(self, attrs):
@@ -423,7 +423,7 @@ class HRRegistrationSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        """Create user and HR profile in one transaction"""
+        """Create user and visitor profile in one transaction"""
         profile_data = {
             'full_name': validated_data.pop('full_name'),
             'company_name': validated_data.pop('company_name'),
@@ -437,10 +437,10 @@ class HRRegistrationSerializer(serializers.ModelSerializer):
         user = User.objects.create_user(
             mrce_email=validated_data['mrce_email'],
             password=validated_data['password'],
-            role='hr'
+            role='visitor'
         )
 
-        HRProfile.objects.create(user=user, **profile_data)
+        VisitorProfile.objects.create(user=user, **profile_data)
 
         return user
 
@@ -594,22 +594,22 @@ class BoardMemberProfileCreateSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class HRProfileSerializer(serializers.ModelSerializer):
-    """Serializer for HR profile"""
+class VisitorProfileSerializer(serializers.ModelSerializer):
+    """Serializer for visitor profile"""
 
     user = UserSerializer(read_only=True)
 
     class Meta:
-        model = HRProfile
+        model = VisitorProfile
         fields = '__all__'
         read_only_fields = ('user', 'created_at', 'updated_at')
 
 
-class HRProfileCreateSerializer(serializers.ModelSerializer):
-    """Serializer for creating HR profile"""
+class VisitorProfileCreateSerializer(serializers.ModelSerializer):
+    """Serializer for creating visitor profile"""
 
     class Meta:
-        model = HRProfile
+        model = VisitorProfile
         exclude = ('user', 'created_at', 'updated_at')
 
 

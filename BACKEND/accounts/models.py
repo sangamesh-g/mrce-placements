@@ -22,8 +22,8 @@ class CustomUserManager(BaseUserManager):
         
         mrce_email = self.normalize_email(mrce_email)
         role = extra_fields.get('role')
-        # HR users can register with their company domain email.
-        if role != 'hr':
+        # Visitor users can register with their company domain email.
+        if role != 'visitor':
             validate_mrce_email(mrce_email)
         
         extra_fields.setdefault('is_active', False)
@@ -55,7 +55,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         ('student', 'Student'),
         ('faculty', 'Faculty'),
         ('board_member', 'Placement Board Member'),
-        ('hr', 'HR'),
+        ('visitor', 'Visitor'),
     )
     
     id = models.AutoField(primary_key=True)
@@ -367,10 +367,10 @@ class HODProfile(models.Model):
         return f"HOD: {self.board_member.full_name} ({self.department.code})"
 
 
-class HRProfile(models.Model):
-    """Profile for HR users"""
+class VisitorProfile(models.Model):
+    """Profile for visitor users"""
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='hr_profile')
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='visitor_profile')
 
     full_name = models.CharField(max_length=200)
     company_name = models.CharField(max_length=200)
@@ -383,8 +383,8 @@ class HRProfile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = 'HR Profile'
-        verbose_name_plural = 'HR Profiles'
+        verbose_name = 'Visitor Profile'
+        verbose_name_plural = 'Visitor Profiles'
 
     def __str__(self):
         return f"{self.full_name} - {self.company_name}"

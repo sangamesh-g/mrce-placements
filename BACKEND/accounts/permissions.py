@@ -76,11 +76,11 @@ class IsSuperuser(permissions.BasePermission):
         return request.user.is_authenticated and request.user.is_superuser
 
 
-class IsHR(permissions.BasePermission):
-    """Permission for HR role."""
+class IsVisitor(permissions.BasePermission):
+    """Permission for visitor role."""
 
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'hr'
+        return request.user.is_authenticated and request.user.role == 'visitor'
 
 
 class IsTPOOrPrincipal(permissions.BasePermission):

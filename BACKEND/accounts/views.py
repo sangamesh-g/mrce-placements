@@ -10,14 +10,14 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
 
-from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HODProfile, HRProfile
+from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HODProfile, VisitorProfile
 from .serializers import (
-    FacultyRegistrationSerializer, BoardMemberRegistrationSerializer, HRRegistrationSerializer,
+    FacultyRegistrationSerializer, BoardMemberRegistrationSerializer, VisitorRegistrationSerializer,
     StudentRegistrationSerializer, LoginSerializer, UserSerializer,
     StudentProfileSerializer, StudentProfileCreateSerializer, StudentProfileStudentUpdateSerializer, StudentPassoutUpdateSerializer,
     FacultyProfileSerializer, FacultyProfileCreateSerializer,
     BoardMemberProfileSerializer, BoardMemberProfileCreateSerializer,
-    HRProfileSerializer, HRProfileCreateSerializer,
+    VisitorProfileSerializer, VisitorProfileCreateSerializer,
     DepartmentSerializer, DepartmentCreateSerializer,
     HODProfileSerializer, HODAssignmentSerializer,
     StudentVerificationSerializer, StudentActivationSerializer, FacultyVerificationSerializer
@@ -27,7 +27,7 @@ from .permissions import (
     IsFaculty,
     IsBoardMember,
     IsSuperuser,
-    IsHR,
+    IsVisitor,
     IsTPOOrPrincipal,
     get_user_department_name,
     department_filter_for_user,
@@ -232,31 +232,31 @@ class BoardMemberRegisterView(generics.CreateAPIView):
 
 @extend_schema(
     tags=['Authentication'],
-    summary='Register HR with Profile',
-    description='Register a new HR account with profile details. HR can use company email domains.',
-    request=HRRegistrationSerializer,
+    summary='Register Visitor with Profile',
+    description='Register a new visitor account with profile details. Visitors can use company email domains.',
+    request=VisitorRegistrationSerializer,
     responses={201: UserSerializer, 400: OpenApiTypes.OBJECT},
     examples=[
         OpenApiExample(
-            'HR Registration Example',
+            'Visitor Registration Example',
             value={
-                "mrce_email": "hr@mrce.in",
+                "mrce_email": "visitor@mrce.in",
                 "password": "SecurePass123!",
                 "password2": "SecurePass123!",
                 "full_name": "Recruiter Name",
                 "company_name": "ABC Corp",
-                "designation": "Senior HR",
+                "designation": "Senior Visitor",
                 "phone_number": "9876543210",
-                "personal_email": "hr@abccorp.com"
+                "personal_email": "visitor@abccorp.com"
             },
             request_only=True,
         )
     ]
 )
-class HRRegisterView(generics.CreateAPIView):
-    """HR registration endpoint"""
+class VisitorRegisterView(generics.CreateAPIView):
+    """Visitor registration endpoint"""
     permission_classes = (AllowAny,)
-    serializer_class = HRRegistrationSerializer
+    serializer_class = VisitorRegistrationSerializer
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -265,7 +265,7 @@ class HRRegisterView(generics.CreateAPIView):
 
         return Response({
             'user': UserSerializer(user).data,
-            'message': 'HR registration successful. Please wait for verification.',
+            'message': 'Visitor registration successful. Please wait for verification.',
         }, status=status.HTTP_201_CREATED)
 
 
@@ -688,26 +688,26 @@ class AssignDepartmentHODView(APIView):
         return Response(HODProfileSerializer(hod_profile).data, status=response_status)
 
 
-# ============= HR APIs =============
+# ============= VISITOR APIs =============
 
 @extend_schema(
-    tags=['HR'],
-    summary='Get or Update HR Profile',
-    description='Retrieve or update the HR profile. Profile is auto-created if not exists.',
-    responses={200: HRProfileSerializer},
+    tags=['Visitor'],
+    summary='Get or Update Visitor Profile',
+    description='Retrieve or update the visitor profile. Profile is auto-created if not exists.',
+    responses={200: VisitorProfileSerializer},
 )
-class HRProfileView(generics.RetrieveUpdateAPIView):
-    """HR profile management"""
-    permission_classes = (IsAuthenticated, IsHR)
-    serializer_class = HRProfileSerializer
+class VisitorProfileView(generics.RetrieveUpdateAPIView):
+    """Visitor profile management"""
+    permission_classes = (IsAuthenticated, IsVisitor)
+    serializer_class = VisitorProfileSerializer
 
     def get_object(self):
-        profile, created = HRProfile.objects.get_or_create(
+        profile, created = VisitorProfile.objects.get_or_create(
             user=self.request.user,
             defaults={
                 'full_name': self.request.user.mrce_email,
                 'company_name': 'Unknown Company',
-                'designation': 'HR',
+                'designation': 'Visitor',
                 'phone_number': '',
                 'personal_email': self.request.user.mrce_email,
             }
@@ -717,25 +717,25 @@ class HRProfileView(generics.RetrieveUpdateAPIView):
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
-        serializer = HRProfileCreateSerializer(instance, data=request.data, partial=partial)
+        serializer = VisitorProfileCreateSerializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
 
         return Response(
-            HRProfileSerializer(instance).data,
+            VisitorProfileSerializer(instance).data,
             status=status.HTTP_200_OK
         )
 
 
 @extend_schema(
-    tags=['HR'],
+    tags=['Visitor'],
     summary='List Active Students',
-    description='HR users can view verified and active student profiles.',
+    description='Visitor users can view verified and active student profiles.',
     responses={200: StudentProfileSerializer(many=True)},
 )
-class HRStudentListView(generics.ListAPIView):
+class VisitorStudentListView(generics.ListAPIView):
     """View students available for placements"""
-    permission_classes = (IsAuthenticated, IsHR)
+    permission_classes = (IsAuthenticated, IsVisitor)
     serializer_class = StudentProfileSerializer
 
     def get_queryset(self):
