@@ -112,6 +112,11 @@ class StudentProfile(models.Model):
         ('female', 'Female'),
         ('other', 'Other'),
     )
+
+    QUALIFICATION_CHOICES = (
+        ('intermediate', 'Intermediate'),
+        ('diploma', 'Diploma'),
+    )
     
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='student_profile')
     
@@ -129,14 +134,20 @@ class StudentProfile(models.Model):
     # Academic Information
     department = models.CharField(max_length=100)
     course_name = models.CharField(max_length=100)
+    qualification_type = models.CharField(max_length=20, choices=QUALIFICATION_CHOICES, default='intermediate')
     course_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     cgpa = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
     sgpa = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
     
     # Intermediate (12th)
-    intermediate_percentage = models.DecimalField(max_digits=5, decimal_places=2)
-    intermediate_board = models.CharField(max_length=100)
-    intermediate_year = models.IntegerField()
+    intermediate_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    intermediate_board = models.CharField(max_length=100, null=True, blank=True)
+    intermediate_year = models.IntegerField(null=True, blank=True)
+
+    # Diploma
+    diploma_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    diploma_board = models.CharField(max_length=100, null=True, blank=True)
+    diploma_year = models.IntegerField(null=True, blank=True)
     
     # 10th
     tenth_percentage = models.DecimalField(max_digits=5, decimal_places=2)

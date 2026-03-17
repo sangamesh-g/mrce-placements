@@ -230,6 +230,13 @@
                                 <input id="student_course_name" name="course_name" type="text" required>
                             </div>
                             <div class="field">
+                                <label for="student_qualification_type">Intermediate or Diploma</label>
+                                <select id="student_qualification_type" name="qualification_type" required>
+                                    <option value="intermediate">Intermediate</option>
+                                    <option value="diploma">Diploma</option>
+                                </select>
+                            </div>
+                            <div class="field">
                                 <label for="student_gender">Gender</label>
                                 <select id="student_gender" name="gender" required>
                                     <option value="male">Male</option>
@@ -275,17 +282,30 @@
                                 <input id="student_attendance_percentage" name="attendance_percentage" type="number" step="0.01" min="0" max="100" required>
                             </div>
 
-                            <div class="field">
+                            <div class="field" data-qualification-section="intermediate">
                                 <label for="student_intermediate_percentage">Intermediate Percentage</label>
                                 <input id="student_intermediate_percentage" name="intermediate_percentage" type="number" step="0.01" min="0" max="100" required>
                             </div>
-                            <div class="field">
+                            <div class="field" data-qualification-section="intermediate">
                                 <label for="student_intermediate_board">Intermediate Board</label>
                                 <input id="student_intermediate_board" name="intermediate_board" type="text" required>
                             </div>
-                            <div class="field">
+                            <div class="field" data-qualification-section="intermediate">
                                 <label for="student_intermediate_year">Intermediate Year</label>
                                 <input id="student_intermediate_year" name="intermediate_year" type="number" required>
+                            </div>
+
+                            <div class="field" data-qualification-section="diploma" hidden>
+                                <label for="student_diploma_percentage">Diploma Percentage</label>
+                                <input id="student_diploma_percentage" name="diploma_percentage" type="number" step="0.01" min="0" max="100">
+                            </div>
+                            <div class="field" data-qualification-section="diploma" hidden>
+                                <label for="student_diploma_board">Diploma Board / University</label>
+                                <input id="student_diploma_board" name="diploma_board" type="text">
+                            </div>
+                            <div class="field" data-qualification-section="diploma" hidden>
+                                <label for="student_diploma_year">Diploma Year</label>
+                                <input id="student_diploma_year" name="diploma_year" type="number">
                             </div>
 
                             <div class="field">

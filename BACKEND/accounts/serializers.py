@@ -37,16 +37,22 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
     # Academic Information (Required)
     department = serializers.CharField(max_length=100, required=True)
     course_name = serializers.CharField(max_length=100, required=True)
+    qualification_type = serializers.ChoiceField(choices=['intermediate', 'diploma'], required=True)
     
     # Current Course Performance (Required)
     course_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=True)
     cgpa = serializers.DecimalField(max_digits=4, decimal_places=2, required=True)
     sgpa = serializers.DecimalField(max_digits=4, decimal_places=2, required=True)
     
-    # Intermediate (12th) - Required
-    intermediate_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=True)
-    intermediate_board = serializers.CharField(max_length=100, required=True)
-    intermediate_year = serializers.IntegerField(required=True)
+    # Intermediate (12th) - Required only when qualification_type=intermediate
+    intermediate_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
+    intermediate_board = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
+    intermediate_year = serializers.IntegerField(required=False, allow_null=True)
+
+    # Diploma - Required only when qualification_type=diploma
+    diploma_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
+    diploma_board = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
+    diploma_year = serializers.IntegerField(required=False, allow_null=True)
     
     # 10th - Required
     tenth_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, required=True)
@@ -102,8 +108,9 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             # Address
             'current_address', 'permanent_address',
             # Academic Information
-            'department', 'course_name', 'course_percentage', 'cgpa', 'sgpa',
+            'department', 'course_name', 'qualification_type', 'course_percentage', 'cgpa', 'sgpa',
             'intermediate_percentage', 'intermediate_board', 'intermediate_year',
+            'diploma_percentage', 'diploma_board', 'diploma_year',
             'tenth_percentage', 'tenth_board', 'tenth_year',
             'attendance_percentage', 'backlogs_count', 'has_active_backlogs',
             'student_batch_start_year', 'student_batch_end_year',
@@ -123,11 +130,40 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
         return value.lower()
     
     def validate(self, attrs):
-        """Validate password match and CGPA ranges"""
+        """Validate password, CGPA ranges and mandatory qualification details."""
         if attrs['password'] != attrs['password2']:
             raise serializers.ValidationError(
                 {"password": "Password fields didn't match."}
             )
+
+        qualification_type = attrs.get('qualification_type')
+        intermediate_values = (
+            attrs.get('intermediate_percentage'),
+            attrs.get('intermediate_board'),
+            attrs.get('intermediate_year'),
+        )
+        diploma_values = (
+            attrs.get('diploma_percentage'),
+            attrs.get('diploma_board'),
+            attrs.get('diploma_year'),
+        )
+
+        if qualification_type == 'intermediate':
+            if any(value in (None, '') for value in intermediate_values):
+                raise serializers.ValidationError({
+                    'intermediate': 'Intermediate percentage, board and year are mandatory when qualification type is Intermediate.'
+                })
+            attrs['diploma_percentage'] = None
+            attrs['diploma_board'] = None
+            attrs['diploma_year'] = None
+        elif qualification_type == 'diploma':
+            if any(value in (None, '') for value in diploma_values):
+                raise serializers.ValidationError({
+                    'diploma': 'Diploma percentage, board and year are mandatory when qualification type is Diploma.'
+                })
+            attrs['intermediate_percentage'] = None
+            attrs['intermediate_board'] = None
+            attrs['intermediate_year'] = None
         
         # Validate CGPA/SGPA if provided
         if attrs.get('cgpa') and (attrs['cgpa'] < 0 or attrs['cgpa'] > 10):
@@ -152,12 +188,16 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             'permanent_address': validated_data.pop('permanent_address'),
             'department': validated_data.pop('department'),
             'course_name': validated_data.pop('course_name'),
+            'qualification_type': validated_data.pop('qualification_type'),
             'course_percentage': validated_data.pop('course_percentage'),
             'cgpa': validated_data.pop('cgpa'),
             'sgpa': validated_data.pop('sgpa'),
             'intermediate_percentage': validated_data.pop('intermediate_percentage'),
             'intermediate_board': validated_data.pop('intermediate_board'),
             'intermediate_year': validated_data.pop('intermediate_year'),
+            'diploma_percentage': validated_data.pop('diploma_percentage', None),
+            'diploma_board': validated_data.pop('diploma_board', None),
+            'diploma_year': validated_data.pop('diploma_year', None),
             'tenth_percentage': validated_data.pop('tenth_percentage'),
             'tenth_board': validated_data.pop('tenth_board'),
             'tenth_year': validated_data.pop('tenth_year'),

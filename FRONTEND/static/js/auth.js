@@ -142,6 +142,7 @@
         const roleSelect = document.getElementById('register-role');
         const boardDesignation = document.getElementById('board_designation');
         const boardDepartment = document.getElementById('board_department');
+        const qualificationType = document.getElementById('student_qualification_type');
 
         if (!registerForm || !roleSelect) {
             return null;
@@ -156,7 +157,9 @@
         }
 
         const sections = Array.prototype.slice.call(registerForm.querySelectorAll('[data-role-section]'));
+        const qualificationSections = Array.prototype.slice.call(registerForm.querySelectorAll('[data-qualification-section]'));
         sections.forEach(registerRequiredState);
+        qualificationSections.forEach(registerRequiredState);
 
         function syncBoardDepartment() {
             if (!boardDesignation || !boardDepartment || roleSelect.value !== 'board_member') {
@@ -174,11 +177,38 @@
                 setSectionEnabled(section, section.dataset.roleSection === roleSelect.value);
             });
             syncBoardDepartment();
+            syncQualificationSections();
+        }
+
+        function syncQualificationSections() {
+            if (!qualificationType || roleSelect.value !== 'student') {
+                qualificationSections.forEach(function (field) {
+                    field.hidden = true;
+                    field.querySelectorAll('input, select, textarea').forEach(function (control) {
+                        control.disabled = true;
+                        control.required = false;
+                    });
+                });
+                return;
+            }
+
+            const selectedQualification = qualificationType.value;
+            qualificationSections.forEach(function (field) {
+                const shouldEnable = field.dataset.qualificationSection === selectedQualification;
+                field.hidden = !shouldEnable;
+                field.querySelectorAll('input, select, textarea').forEach(function (control) {
+                    control.disabled = !shouldEnable;
+                    control.required = shouldEnable && control.dataset.wasRequired === 'true';
+                });
+            });
         }
 
         roleSelect.addEventListener('change', syncRoleSections);
         if (boardDesignation) {
             boardDesignation.addEventListener('change', syncBoardDepartment);
+        }
+        if (qualificationType) {
+            qualificationType.addEventListener('change', syncQualificationSections);
         }
         syncRoleSections();
         registerForm.dataset.roleSectionsReady = 'true';

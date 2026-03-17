@@ -51,10 +51,22 @@
         panels.push(buildPanel('Academic Details', 'Program and performance summary.', [
             detailItem('Department', esc(data.department)),
             detailItem('Course', esc(data.course_name)),
+            detailItem('Qualification Type', esc(titleCase(data.qualification_type))),
             detailItem('CGPA', esc(data.cgpa)),
             detailItem('SGPA', esc(data.sgpa)),
             detailItem('Attendance', esc(data.attendance_percentage)),
             detailItem('Batch', esc(data.student_batch_start_year) + ' - ' + esc(data.student_batch_end_year)),
+        ]));
+        panels.push(buildPanel('Schooling Details', 'Mandatory 10th and Intermediate or Diploma details.', [
+            detailItem('10th Percentage', esc(data.tenth_percentage)),
+            detailItem('10th Board', esc(data.tenth_board)),
+            detailItem('10th Year', esc(data.tenth_year)),
+            detailItem('Intermediate Percentage', esc(data.intermediate_percentage)),
+            detailItem('Intermediate Board', esc(data.intermediate_board)),
+            detailItem('Intermediate Year', esc(data.intermediate_year)),
+            detailItem('Diploma Percentage', esc(data.diploma_percentage)),
+            detailItem('Diploma Board / University', esc(data.diploma_board)),
+            detailItem('Diploma Year', esc(data.diploma_year)),
         ]));
         panels.push(buildPanel('Addresses', 'Current and permanent address records.', [
             detailItem('Current Address', esc(data.current_address)),
