@@ -666,9 +666,9 @@ class HODAssignmentSerializer(serializers.Serializer):
 
 class StudentVerificationSerializer(serializers.Serializer):
     """Serializer for faculty to verify student profile"""
-    
+
     student_id = serializers.IntegerField(required=True)
-    verified = serializers.BooleanField(required=True)
+    action = serializers.ChoiceField(choices=['verify', 'unverify', 'reject'], required=True)
     remarks = serializers.CharField(required=False, allow_blank=True)
 
 
@@ -684,7 +684,7 @@ class FacultyVerificationSerializer(serializers.Serializer):
     """Serializer for board member to verify faculty accounts."""
 
     faculty_id = serializers.IntegerField(required=True)
-    verified = serializers.BooleanField(required=True)
+    action = serializers.ChoiceField(choices=['verify', 'unverify', 'reject'], required=True)
     remarks = serializers.CharField(required=False, allow_blank=True)
 
 
@@ -692,7 +692,7 @@ class VisitorVerificationSerializer(serializers.Serializer):
     """Serializer for board member to verify visitor accounts."""
 
     visitor_id = serializers.IntegerField(required=True)
-    verified = serializers.BooleanField(required=True)
+    action = serializers.ChoiceField(choices=['verify', 'unverify', 'reject'], required=True)
     remarks = serializers.CharField(required=False, allow_blank=True)
 
 
@@ -700,7 +700,7 @@ class BoardMemberVerificationSerializer(serializers.Serializer):
     """Serializer for TPO/Principal to verify board member accounts."""
 
     board_member_id = serializers.IntegerField(required=True)
-    verified = serializers.BooleanField(required=True)
+    action = serializers.ChoiceField(choices=['verify', 'unverify', 'reject'], required=True)
     remarks = serializers.CharField(required=False, allow_blank=True)
 
 

@@ -746,13 +746,23 @@ class VisitorStudentListView(generics.ListAPIView):
         )
 
 
-def _toggle_user_verification(user_id, expected_role, verified, role_label):
+def _toggle_user_verification(user_id, expected_role, action, role_label):
+    """
+    action: 'verify' | 'unverify' | 'reject'
+    - verify   → set is_verified=True
+    - unverify → set is_verified=False (keep account)
+    - reject   → delete the account permanently
+    """
     try:
         user = User.objects.get(id=user_id, role=expected_role)
     except User.DoesNotExist:
         return None, Response({'error': f'{role_label} not found'}, status=status.HTTP_404_NOT_FOUND)
 
-    user.is_verified = verified
+    if action == 'reject':
+        user.delete()
+        return 'deleted', None
+
+    user.is_verified = (action == 'verify')
     user.save(update_fields=['is_verified', 'updated_at'])
     return user, None
 
@@ -783,17 +793,21 @@ class BoardMemberVerifyStudentView(APIView):
         serializer = StudentVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        action = serializer.validated_data['action']
         user, error_response = _toggle_user_verification(
             serializer.validated_data['student_id'],
             'student',
-            serializer.validated_data['verified'],
+            action,
             'Student',
         )
         if error_response:
             return error_response
 
+        if user == 'deleted':
+            return Response({'message': 'Student account rejected and deleted.'}, status=status.HTTP_200_OK)
+
         return Response({
-            'message': f'Student {"verified" if serializer.validated_data["verified"] else "unverified"} successfully',
+            'message': f'Student {"verified" if action == "verify" else "unverified"} successfully',
             'user': UserSerializer(user).data,
         }, status=status.HTTP_200_OK)
 
@@ -813,17 +827,21 @@ class BoardMemberVerifyFacultyView(APIView):
         serializer = FacultyVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        action = serializer.validated_data['action']
         user, error_response = _toggle_user_verification(
             serializer.validated_data['faculty_id'],
             'faculty',
-            serializer.validated_data['verified'],
+            action,
             'Faculty',
         )
         if error_response:
             return error_response
 
+        if user == 'deleted':
+            return Response({'message': 'Faculty account rejected and deleted.'}, status=status.HTTP_200_OK)
+
         return Response({
-            'message': f'Faculty {"verified" if serializer.validated_data["verified"] else "unverified"} successfully',
+            'message': f'Faculty {"verified" if action == "verify" else "unverified"} successfully',
             'user': UserSerializer(user).data,
         }, status=status.HTTP_200_OK)
 
@@ -843,17 +861,21 @@ class BoardMemberVerifyVisitorView(APIView):
         serializer = VisitorVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        action = serializer.validated_data['action']
         user, error_response = _toggle_user_verification(
             serializer.validated_data['visitor_id'],
             'visitor',
-            serializer.validated_data['verified'],
+            action,
             'Visitor',
         )
         if error_response:
             return error_response
 
+        if user == 'deleted':
+            return Response({'message': 'Visitor account rejected and deleted.'}, status=status.HTTP_200_OK)
+
         return Response({
-            'message': f'Visitor {"verified" if serializer.validated_data["verified"] else "unverified"} successfully',
+            'message': f'Visitor {"verified" if action == "verify" else "unverified"} successfully',
             'user': UserSerializer(user).data,
         }, status=status.HTTP_200_OK)
 
@@ -877,17 +899,21 @@ class BoardMemberVerifyBoardMemberView(APIView):
         if request.user.id == target_id:
             return Response({'error': 'You cannot verify your own board member account.'}, status=status.HTTP_403_FORBIDDEN)
 
+        action = serializer.validated_data['action']
         user, error_response = _toggle_user_verification(
             target_id,
             'board_member',
-            serializer.validated_data['verified'],
+            action,
             'Board member',
         )
         if error_response:
             return error_response
 
+        if user == 'deleted':
+            return Response({'message': 'Board member account rejected and deleted.'}, status=status.HTTP_200_OK)
+
         return Response({
-            'message': f'Board member {"verified" if serializer.validated_data["verified"] else "unverified"} successfully',
+            'message': f'Board member {"verified" if action == "verify" else "unverified"} successfully',
             'user': UserSerializer(user).data,
         }, status=status.HTTP_200_OK)
 
