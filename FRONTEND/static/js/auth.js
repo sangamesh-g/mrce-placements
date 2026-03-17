@@ -114,6 +114,17 @@
         summaryCard.hidden = false;
     }
 
+    function redirectToDashboard(user) {
+        const params = new URLSearchParams({
+            role: user.role || 'student',
+            email: user.mrce_email || '',
+            verified: String(Boolean(user.is_verified)),
+            active: String(Boolean(user.is_active)),
+        });
+
+        window.location.href = './dashboard.html?' + params.toString();
+    }
+
     function registerRequiredState(root) {
         root.querySelectorAll('input, select, textarea').forEach(function (control) {
             if (control.required) {
@@ -223,9 +234,7 @@
                 { label: 'Active', value: payload.user.is_active ? 'Yes' : 'No' },
             ], 'The form tries the local backend first and falls back to the Render deployment only if localhost is unreachable.');
             form.reset();
-            window.setTimeout(function () {
-                redirectToDashboard(payload.user);
-            }, 500);
+            redirectToDashboard(payload.user);
         } catch (error) {
             showFeedback('error', 'Request error', String(error.message || error));
         } finally {
