@@ -115,14 +115,7 @@
     }
 
     function redirectToDashboard(user) {
-        const params = new URLSearchParams({
-            role: user.role || 'student',
-            email: user.mrce_email || '',
-            verified: String(Boolean(user.is_verified)),
-            active: String(Boolean(user.is_active)),
-        });
-
-        window.location.href = './dashboard.html?' + params.toString();
+        window.location.href = './dashboard.html';
     }
 
     function registerRequiredState(root) {
@@ -227,13 +220,11 @@
             }
 
             showFeedback('success', 'Login successful', payload.message || 'Authentication completed successfully.');
-            renderSummary('Account Status', [
-                { label: 'Email', value: payload.user.mrce_email },
-                { label: 'Role', value: payload.user.role },
-                { label: 'Verified', value: payload.user.is_verified ? 'Yes' : 'No' },
-                { label: 'Active', value: payload.user.is_active ? 'Yes' : 'No' },
-            ], 'The form tries the local backend first and falls back to the Render deployment only if localhost is unreachable.');
-            form.reset();
+            if (payload.tokens) {
+                localStorage.setItem('mrce_access', payload.tokens.access);
+                localStorage.setItem('mrce_refresh', payload.tokens.refresh);
+            }
+            redirectToDashboard(payload.user);
         } catch (error) {
             showFeedback('error', 'Request error', String(error.message || error));
         } finally {
