@@ -469,11 +469,20 @@ class LoginSerializer(serializers.Serializer):
 
 class UserSerializer(serializers.ModelSerializer):
     """Serializer for user details"""
-    
+
+    designation = serializers.SerializerMethodField()
+
+    def get_designation(self, obj):
+        if obj.role == 'board_member':
+            profile = getattr(obj, 'board_member_profile', None)
+            if profile:
+                return profile.designation
+        return None
+
     class Meta:
         model = User
         fields = (
-            'id', 'mrce_email', 'role', 'is_verified', 'is_active',
+            'id', 'mrce_email', 'role', 'designation', 'is_verified', 'is_active',
             'is_superuser', 'placement_student_member', 'placement_faculty_member',
             'created_at', 'updated_at'
         )

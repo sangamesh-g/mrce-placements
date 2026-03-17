@@ -5,9 +5,9 @@ from .views import (
     # Student
     StudentProfileView, MarkStudentPassoutView,
     # Faculty
-    FacultyProfileView, FacultyStudentListView,
+    FacultyProfileView, FacultyStudentListView, FacultyVerifyStudentView,
     # Board Member
-    BoardMemberProfileView, BoardMemberStudentListView,
+    BoardMemberProfileView, BoardMemberStudentListView, BoardMemberFacultyListView, BoardMemberBoardMemberListView,
     BoardMemberVerifyStudentView, BoardMemberVerifyFacultyView, BoardMemberVerifyVisitorView, BoardMemberVerifyBoardMemberView,
     BoardMemberActivateStudentView, BoardMemberActivateFacultyView, BoardMemberActivateVisitorView, BoardMemberActivateBoardMemberView,
     DepartmentListCreateView, AssignDepartmentHODView,
@@ -33,10 +33,13 @@ urlpatterns = [
     # ============= FACULTY APIs =============
     path('faculty/profile/', FacultyProfileView.as_view(), name='faculty_profile'),
     path('faculty/students/', FacultyStudentListView.as_view(), name='faculty_students'),
+        path('faculty/verify-student/', FacultyVerifyStudentView.as_view(), name='faculty_verify_student'),
     
     # ============= BOARD MEMBER APIs =============
     path('board/profile/', BoardMemberProfileView.as_view(), name='board_profile'),
     path('board/students/', BoardMemberStudentListView.as_view(), name='board_students'),
+        path('board/faculty/', BoardMemberFacultyListView.as_view(), name='board_faculty'),
+        path('board/board-members/', BoardMemberBoardMemberListView.as_view(), name='board_board_members'),
     path('board/verify-student/', BoardMemberVerifyStudentView.as_view(), name='board_verify_student'),
     path('board/verify-faculty/', BoardMemberVerifyFacultyView.as_view(), name='board_verify_faculty'),
     path('board/verify-visitor/', BoardMemberVerifyVisitorView.as_view(), name='board_verify_visitor'),

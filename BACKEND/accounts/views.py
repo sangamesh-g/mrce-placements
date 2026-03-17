@@ -484,7 +484,7 @@ class FacultyVerifyStudentView(APIView):
         serializer.is_valid(raise_exception=True)
         
         student_id = serializer.validated_data['student_id']
-        verified = serializer.validated_data['verified']
+        action = serializer.validated_data['action']
         faculty_department = get_user_department_name(request.user)
         
         try:
@@ -496,11 +496,14 @@ class FacultyVerifyStudentView(APIView):
                     'error': 'You can verify students only from your own department.'
                 }, status=status.HTTP_403_FORBIDDEN)
 
-            user.is_verified = verified
+            if action == 'reject':
+                user.delete()
+                return Response({'message': 'Student account rejected and deleted.'}, status=status.HTTP_200_OK)
+
+            user.is_verified = (action == 'verify')
             user.save()
-            
             return Response({
-                'message': f'Student {"verified" if verified else "unverified"} successfully',
+                'message': f'Student {"verified" if action == "verify" else "unverified"} successfully',
                 'user': UserSerializer(user).data
             }, status=status.HTTP_200_OK)
         except (User.DoesNotExist, StudentProfile.DoesNotExist):
@@ -601,12 +604,12 @@ class BoardMemberProfileView(generics.RetrieveUpdateAPIView):
     responses={200: StudentProfileSerializer(many=True)},
 )
 class BoardMemberStudentListView(generics.ListAPIView):
-    """View all verified students"""
+    """View all students for department management."""
     permission_classes = (IsAuthenticated, IsBoardMember)
     serializer_class = StudentProfileSerializer
 
     def get_queryset(self):
-        base_queryset = StudentProfile.objects.select_related('user').filter(user__is_verified=True)
+        base_queryset = StudentProfile.objects.select_related('user')
 
         profile = getattr(self.request.user, 'board_member_profile', None)
         if profile is None:
@@ -628,6 +631,54 @@ class BoardMemberStudentListView(generics.ListAPIView):
     tags=['Board Member'],
     summary='Create or List Departments',
     description='Only board members with TPO or Principal designation can create departments. One HOD can be assigned per department.',
+    responses={200: DepartmentSerializer(many=True), 201: DepartmentSerializer},
+)
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='List Faculty',
+    description='HOD can view faculty in their department. TPO/Principal can view all faculty.',
+    responses={200: FacultyProfileSerializer(many=True)},
+)
+class BoardMemberFacultyListView(generics.ListAPIView):
+    """HOD/TPO/Principal can list faculty members."""
+    permission_classes = (IsAuthenticated, IsBoardMember)
+    serializer_class = FacultyProfileSerializer
+
+    def get_queryset(self):
+        profile = getattr(self.request.user, 'board_member_profile', None)
+        if profile is None:
+            return FacultyProfile.objects.none()
+        base_qs = FacultyProfile.objects.select_related('user')
+        if profile.designation in ('tpo', 'principal'):
+            return base_qs
+        if profile.designation == 'hod' and profile.department is not None:
+            return base_qs.filter(
+                Q(department__iexact=profile.department.name) |
+                Q(department__iexact=profile.department.code)
+            )
+        return FacultyProfile.objects.none()
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='List Board Members',
+    description='Only TPO/Principal can view other board members for verification and activation.',
+    responses={200: BoardMemberProfileSerializer(many=True)},
+)
+class BoardMemberBoardMemberListView(generics.ListAPIView):
+    """TPO/Principal can list all other board members."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+    serializer_class = BoardMemberProfileSerializer
+
+    def get_queryset(self):
+        return BoardMemberProfile.objects.select_related('user').exclude(user=self.request.user)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Create or List Departments (Dept)',
+    description='Only board members with TPO or Principal designation can create departments.',
     responses={200: DepartmentSerializer(many=True), 201: DepartmentSerializer},
 )
 class DepartmentListCreateView(generics.ListCreateAPIView):
@@ -786,20 +837,30 @@ def _toggle_user_activation(user_id, expected_role, active, role_label):
     responses={200: UserSerializer, 404: OpenApiTypes.OBJECT},
 )
 class BoardMemberVerifyStudentView(APIView):
-    """Verify student account by TPO/Principal."""
-    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+    """Verify student account — HOD restricted to own dept; TPO/Principal unrestricted."""
+    permission_classes = (IsAuthenticated, IsBoardMember)
 
     def post(self, request):
         serializer = StudentVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        student_id = serializer.validated_data['student_id']
         action = serializer.validated_data['action']
-        user, error_response = _toggle_user_verification(
-            serializer.validated_data['student_id'],
-            'student',
-            action,
-            'Student',
-        )
+
+        # HOD may only manage students within their own department
+        bp = getattr(request.user, 'board_member_profile', None)
+        if bp and bp.designation == 'hod':
+            if bp.department is None:
+                return Response({'error': 'HOD has no department assigned.'}, status=status.HTTP_403_FORBIDDEN)
+            try:
+                sp = StudentProfile.objects.get(user_id=student_id)
+                dept = bp.department
+                if sp.department.strip().lower() not in (dept.name.strip().lower(), dept.code.strip().lower()):
+                    return Response({'error': 'You can only manage students in your department.'}, status=status.HTTP_403_FORBIDDEN)
+            except StudentProfile.DoesNotExist:
+                return Response({'error': 'Student not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        user, error_response = _toggle_user_verification(student_id, 'student', action, 'Student')
         if error_response:
             return error_response
 
@@ -820,20 +881,30 @@ class BoardMemberVerifyStudentView(APIView):
     responses={200: UserSerializer, 404: OpenApiTypes.OBJECT},
 )
 class BoardMemberVerifyFacultyView(APIView):
-    """Verify faculty account by TPO/Principal."""
-    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+    """Verify faculty account — HOD restricted to own dept; TPO/Principal unrestricted."""
+    permission_classes = (IsAuthenticated, IsBoardMember)
 
     def post(self, request):
         serializer = FacultyVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        faculty_id = serializer.validated_data['faculty_id']
         action = serializer.validated_data['action']
-        user, error_response = _toggle_user_verification(
-            serializer.validated_data['faculty_id'],
-            'faculty',
-            action,
-            'Faculty',
-        )
+
+        # HOD may only manage faculty within their own department
+        bp = getattr(request.user, 'board_member_profile', None)
+        if bp and bp.designation == 'hod':
+            if bp.department is None:
+                return Response({'error': 'HOD has no department assigned.'}, status=status.HTTP_403_FORBIDDEN)
+            try:
+                fp = FacultyProfile.objects.get(user_id=faculty_id)
+                dept = bp.department
+                if fp.department.strip().lower() not in (dept.name.strip().lower(), dept.code.strip().lower()):
+                    return Response({'error': 'You can only manage faculty in your department.'}, status=status.HTTP_403_FORBIDDEN)
+            except FacultyProfile.DoesNotExist:
+                return Response({'error': 'Faculty not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        user, error_response = _toggle_user_verification(faculty_id, 'faculty', action, 'Faculty')
         if error_response:
             return error_response
 
