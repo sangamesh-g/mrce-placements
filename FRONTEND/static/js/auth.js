@@ -5,7 +5,7 @@
         student: '/api/auth/register-student/',
         faculty: '/api/auth/register-faculty/',
         board_member: '/api/auth/register-board-member/',
-        hr: '/api/auth/register-hr/',
+        visitor: '/api/auth/register-visitor/',
     };
 
     const page = document.body.dataset.authPage;

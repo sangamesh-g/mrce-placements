@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MRCE Placements Login</title>
+    <meta name="description" content="Login to MRCE Placements portal.">
+
+    <link rel="icon" type="image/png" href="static/images/assets_favicon.png">
+    <link rel="stylesheet" href="static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="static/css/auth.css">
+</head>
+<body data-auth-page="login" class="erp-login-body">
+    <main class="auth-layout erp-login-layout">
+        <section class="auth-panel erp-login-panel">
+            <div class="erp-brand">
+                <a class="brand-link erp-brand-link" href="index.html">MALLA REDDY COLLEGE OF ENGINEERING</a>
+                <p class="erp-subtitle">Training and Placement Cell</p>
+            </div>
+
+            <div class="panel-head erp-panel-head">
+                <h2>Student / Faculty / Board / Visitor Login</h2>
+                <p class="muted">Enter your account details to continue.</p>
+            </div>
+
+            <div class="auth-card">
+                <form id="login-form" class="auth-form" novalidate>
+                    <div class="field-grid two-up">
+                        <div class="field field-full">
+                            <label for="login-role">Role</label>
+                            <select id="login-role" name="role">
+                                <option value="student">Student</option>
+                                <option value="faculty">Faculty</option>
+                                <option value="board_member">Board Member</option>
+                                <option value="visitor">Visitor</option>
+                            </select>
+                        </div>
+
+                        <div class="field field-full">
+                            <label for="login-email">Email</label>
+                            <input id="login-email" name="email" type="email" required placeholder="name@example.com">
+                        </div>
+
+                        <div class="field field-full">
+                            <label for="login-password">Password</label>
+                            <input id="login-password" name="password" type="password" required placeholder="Enter your password">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="primary-btn" data-submit-label="Next">Next</button>
+                </form>
+            </div>
+
+            <article id="auth-feedback" class="feedback-card" hidden>
+                <h3 id="auth-feedback-title" class="feedback-title"></h3>
+                <p id="auth-feedback-text" class="feedback-text"></p>
+            </article>
+
+            <article id="auth-summary" class="result-card" hidden></article>
+
+            <div class="panel-links erp-links">
+                <a href="register.html">New Registration</a>
+                <a href="index.html">Home</a>
+            </div>
+        </section>
+    </main>
+
+    <script src="static/js/auth.js"></script>
+</body>
+</html>

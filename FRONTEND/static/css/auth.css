@@ -447,3 +447,83 @@ textarea:focus {
         font-size: 2.2rem;
     }
 }
+
+/* ERP-like compact login view while keeping register page unchanged */
+body[data-auth-page="login"] {
+    background:
+        linear-gradient(rgba(13, 43, 39, 0.74), rgba(13, 43, 39, 0.74)),
+        url("../images/assets_Home_1.jpg") center/cover fixed no-repeat;
+}
+
+body[data-auth-page="login"]::before,
+body[data-auth-page="login"]::after {
+    display: none;
+}
+
+body[data-auth-page="login"] .erp-login-layout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1.5rem;
+}
+
+body[data-auth-page="login"] .erp-login-panel {
+    width: min(460px, 94vw);
+    padding: 1.4rem;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
+    backdrop-filter: none;
+}
+
+body[data-auth-page="login"] .erp-brand {
+    text-align: center;
+    margin-bottom: 0.6rem;
+}
+
+body[data-auth-page="login"] .erp-brand-link {
+    color: #13493f;
+    letter-spacing: 0.01em;
+    font-size: 0.9rem;
+}
+
+body[data-auth-page="login"] .erp-subtitle {
+    margin: 0.35rem 0 0;
+    color: #6a6a6a;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+body[data-auth-page="login"] .erp-panel-head h2 {
+    font-family: 'Manrope', sans-serif;
+    font-size: 1.15rem;
+    color: #222;
+}
+
+body[data-auth-page="login"] .auth-card {
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+body[data-auth-page="login"] .auth-form {
+    padding: 1rem;
+}
+
+body[data-auth-page="login"] .primary-btn {
+    margin-top: 1rem;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1b6a5f, #145048);
+    box-shadow: 0 10px 22px rgba(20, 80, 72, 0.22);
+}
+
+body[data-auth-page="login"] .erp-links {
+    justify-content: center;
+    gap: 1.25rem;
+}
+
+body[data-auth-page="login"] .feedback-card,
+body[data-auth-page="login"] .result-card {
+    border-radius: 12px;
+}
