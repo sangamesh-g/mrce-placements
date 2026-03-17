@@ -1,0 +1,216 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600&display=swap');
+
+:root {
+    --bg: #f3f5f9;
+    --surface: rgba(255, 255, 255, 0.92);
+    --surface-strong: #ffffff;
+    --ink: #172033;
+    --muted: #5f6c82;
+    --line: rgba(23, 32, 51, 0.1);
+    --brand: #164f46;
+    --brand-soft: #e6f3f1;
+    --accent: #a6572f;
+    --success: #166534;
+    --shadow: 0 20px 55px rgba(28, 42, 66, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Manrope', sans-serif;
+    color: var(--ink);
+    background:
+        radial-gradient(circle at top left, rgba(22, 79, 70, 0.14), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(166, 87, 47, 0.12), transparent 24%),
+        linear-gradient(180deg, #f8fafc 0%, #eef3f8 100%);
+}
+
+
+.profile-shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 2rem 1.3rem 3rem;
+}
+
+.profile-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    align-items: flex-start;
+    padding: 2rem;
+    border-radius: 28px;
+    background: linear-gradient(135deg, rgba(22, 79, 70, 0.96), rgba(20, 35, 58, 0.96));
+    color: #fff;
+    box-shadow: var(--shadow);
+}
+
+.eyebrow {
+    margin: 0 0 .5rem;
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    opacity: .72;
+}
+
+.profile-hero h1 {
+    margin: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 3vw, 3rem);
+    line-height: 1;
+}
+
+.hero-subtitle {
+    margin: .85rem 0 0;
+    max-width: 720px;
+    color: rgba(255,255,255,0.78);
+}
+
+.hero-badges {
+    display: flex;
+    gap: .7rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .52rem .9rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.hero-badge.status {
+    background: rgba(230, 243, 241, 0.18);
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 1.2rem;
+    margin-top: 1.4rem;
+}
+
+.profile-panel {
+    grid-column: span 6;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.profile-panel.wide {
+    grid-column: span 12;
+}
+
+.profile-panel.loading,
+.profile-panel.empty,
+.profile-panel.error {
+    padding: 2rem;
+    text-align: center;
+    color: var(--muted);
+}
+
+.panel-header {
+    padding: 1.15rem 1.3rem .8rem;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(248,250,252,0.9));
+}
+
+.panel-header h2 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.panel-header p {
+    margin: .35rem 0 0;
+    color: var(--muted);
+    font-size: .84rem;
+}
+
+.detail-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+}
+
+.detail-item {
+    padding: 1rem 1.3rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.detail-item:nth-child(odd) {
+    border-right: 1px solid var(--line);
+}
+
+.detail-label {
+    display: block;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-bottom: .35rem;
+}
+
+.detail-value {
+    font-size: .95rem;
+    color: var(--ink);
+    word-break: break-word;
+}
+
+.detail-value a {
+    color: var(--brand);
+    text-decoration: none;
+}
+
+.detail-value a:hover {
+    text-decoration: underline;
+}
+
+.tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+}
+
+.tag {
+    display: inline-flex;
+    padding: .4rem .7rem;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+@media (max-width: 900px) {
+    .profile-hero {
+        flex-direction: column;
+    }
+
+    .hero-badges {
+        justify-content: flex-start;
+    }
+
+    .profile-panel,
+    .profile-panel.wide {
+        grid-column: span 12;
+    }
+
+    .detail-list {
+        grid-template-columns: 1fr;
+    }
+
+    .detail-item:nth-child(odd) {
+        border-right: none;
+    }
+}

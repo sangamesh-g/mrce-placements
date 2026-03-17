@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Departments | MRCE Placements</title>
+    <meta name="description" content="Department management for MRCE Placements leadership.">
+    <link rel="icon" type="image/png" href="static/images/assets_favicon.png">
+    <link rel="stylesheet" href="static/css/shell.css">
+    <link rel="stylesheet" href="static/css/departments.css">
+</head>
+<body data-app-page="departments">
+    <header id="app-shell"></header>
+
+    <main class="dept-shell">
+        <section class="dept-hero">
+            <div>
+                <p class="eyebrow">Department Administration</p>
+                <h1>Create departments and assign HODs</h1>
+                <p id="dept-hero-text" class="dept-hero-text">This workspace is available only to TPO and Principal accounts.</p>
+            </div>
+            <div class="dept-metrics" id="dept-metrics">
+                <article class="metric-card"><span class="metric-value">0</span><span class="metric-label">Departments</span></article>
+                <article class="metric-card"><span class="metric-value">0</span><span class="metric-label">HODs Assigned</span></article>
+                <article class="metric-card"><span class="metric-value">0</span><span class="metric-label">Eligible Board Members</span></article>
+            </div>
+        </section>
+
+        <section class="dept-layout" id="dept-layout">
+            <div class="dept-column forms">
+                <article class="panel-card">
+                    <div class="panel-head">
+                        <h2>Create Department</h2>
+                        <p>Add a new department with a formal name and short code.</p>
+                    </div>
+                    <form id="department-create-form" class="dept-form">
+                        <label>
+                            <span>Department Name</span>
+                            <input id="department-name" name="name" type="text" required placeholder="Computer Science and Engineering">
+                        </label>
+                        <label>
+                            <span>Department Code</span>
+                            <input id="department-code" name="code" type="text" required placeholder="CSE">
+                        </label>
+                        <button class="primary-btn" type="submit">Create Department</button>
+                    </form>
+                </article>
+
+                <article class="panel-card">
+                    <div class="panel-head">
+                        <h2>Assign HOD</h2>
+                        <p>Select an existing department and an eligible board member.</p>
+                    </div>
+                    <form id="department-hod-form" class="dept-form">
+                        <label>
+                            <span>Department</span>
+                            <select id="hod-department" required></select>
+                        </label>
+                        <label>
+                            <span>Board Member</span>
+                            <select id="hod-board-member" required></select>
+                        </label>
+                        <button class="secondary-btn" type="submit">Assign HOD</button>
+                    </form>
+                </article>
+            </div>
+
+            <div class="dept-column list">
+                <article class="panel-card">
+                    <div class="panel-head">
+                        <h2>Department Profiles</h2>
+                        <p>Overview of departments, their codes, creators, and HOD assignments.</p>
+                    </div>
+                    <div id="department-list" class="department-list loading">Loading departments...</div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <script src="static/js/common-shell.js"></script>
+    <script src="static/js/departments.js"></script>
+</body>
+</html>

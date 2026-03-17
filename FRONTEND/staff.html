@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Management | MRCE Placements</title>
+    <meta name="description" content="Centralized staff management with filtering, sorting, verification and activation.">
+    <link rel="icon" type="image/png" href="static/images/assets_favicon.png">
+    <link rel="stylesheet" href="static/css/shell.css">
+    <link rel="stylesheet" href="static/css/staff.css">
+</head>
+<body data-app-page="staff">
+    <header id="app-shell"></header>
+
+    <main class="staff-shell">
+        <section class="staff-hero">
+            <div>
+                <p class="eyebrow">Staff Administration</p>
+                <h1>All Staff in one place</h1>
+                <p class="hero-note">View all staff accounts and manage verification/activation from this single page.</p>
+            </div>
+            <div class="hero-cards" id="staff-metrics">
+                <article><strong id="metric-total">0</strong><span>Total</span></article>
+                <article><strong id="metric-verified">0</strong><span>Verified</span></article>
+                <article><strong id="metric-active">0</strong><span>Active</span></article>
+            </div>
+        </section>
+
+        <section class="staff-controls">
+            <label>
+                <span>Search</span>
+                <input id="filter-search" type="text" placeholder="Search by name, email, department">
+            </label>
+            <label>
+                <span>Staff Type</span>
+                <select id="filter-type">
+                    <option value="all">All</option>
+                    <option value="student">Student</option>
+                    <option value="faculty">Faculty</option>
+                    <option value="board_member">Board Member</option>
+                    <option value="visitor">Visitor</option>
+                </select>
+            </label>
+            <label>
+                <span>Status</span>
+                <select id="filter-status">
+                    <option value="all">All</option>
+                    <option value="pending">Pending</option>
+                    <option value="verified">Verified</option>
+                    <option value="active">Active</option>
+                </select>
+            </label>
+            <label>
+                <span>Sort By</span>
+                <select id="sort-by">
+                    <option value="name">Name</option>
+                    <option value="type">Type</option>
+                    <option value="status">Status</option>
+                    <option value="department">Department</option>
+                </select>
+            </label>
+            <label>
+                <span>Order</span>
+                <select id="sort-order">
+                    <option value="asc">Ascending</option>
+                    <option value="desc">Descending</option>
+                </select>
+            </label>
+            <button id="refresh-staff" type="button">Refresh</button>
+        </section>
+
+        <section class="staff-table-wrap">
+            <table class="staff-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Type</th>
+                        <th>Designation</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="staff-table-body">
+                    <tr><td colspan="7" class="state">Loading staff...</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script src="static/js/common-shell.js"></script>
+    <script src="static/js/staff.js"></script>
+</body>
+</html>

@@ -1,24 +1,8 @@
 (function () {
     'use strict';
 
-    var LOCAL  = 'http://127.0.0.1:8000';
-    var REMOTE = 'https://mrce-placements.onrender.com';
-
-    /* ─── Token helpers ─────────────────────────────────── */
-    function getToken()      { return localStorage.getItem('mrce_access') || ''; }
-    function clearSession()  { localStorage.removeItem('mrce_access'); localStorage.removeItem('mrce_refresh'); }
-
-    /* ─── API fetch ─────────────────────────────────────── */
     function apiFetch(path, options) {
-        options = options || {};
-        var token = getToken();
-        var headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
-        if (token) { headers['Authorization'] = 'Bearer ' + token; }
-        var opts = Object.assign({}, options, { headers: headers });
-        return fetch(LOCAL + path, opts).catch(function (err) {
-            if (err instanceof TypeError) { return fetch(REMOTE + path, opts); }
-            throw err;
-        });
+        return window.MRCEAppShell.apiFetch(path, options);
     }
 
     /* ─── Toast ─────────────────────────────────────────── */
@@ -119,20 +103,10 @@
     /* ─── Action map ────────────────────────────────────── */
     /*
      * entityType  → endpoints and payload key names
-     *   'faculty-student' : faculty verifies own-dept student
-     *   'board-student'   : HOD/TPO/Principal verifies student
      *   'board-faculty'   : HOD/TPO/Principal verifies faculty
      *   'board-member'    : TPO/Principal verifies board member
      */
     var ACTION_CFG = {
-        'faculty-student': {
-            endpoint: '/api/faculty/manage-students/',
-            idKey: 'student_id',
-        },
-        'board-student': {
-            endpoint: '/api/board/manage-students/',
-            idKey: 'student_id',
-        },
         'board-faculty': {
             endpoint: '/api/board/manage-faculty/',
             idKey: 'faculty_id',
@@ -192,91 +166,19 @@
                ' onclick="dashAction(\'' + entityType + '\',\'activate\',' + userId + ',this)">Activate</button>';
     }
 
-    function profileRowsFromObject(data) {
-        return Object.keys(data || {}).filter(function (key) {
-            return data[key] !== null && typeof data[key] !== 'object' && key !== 'created_at' && key !== 'updated_at';
-        }).map(function (key) {
-            return { key: key, value: data[key] };
-        });
-    }
-
-    function buildProfileSection(main, sectionId, title, endpoint) {
-        var sec = createSection(sectionId, title);
-        main.appendChild(sec);
-        registerLoader(sectionId, function (card) {
-            apiFetch(endpoint).then(function (res) {
-                return res.json().then(function (data) {
-                    if (!res.ok) {
-                        card.innerHTML = '<div class="state-error">Failed to load profile.</div>';
-                        return;
-                    }
-                    var rows = profileRowsFromObject(data);
-                    if (!rows.length) {
-                        card.innerHTML = '<div class="state-empty">No profile data available.</div>';
-                        return;
-                    }
-                    card.innerHTML = buildTable([
-                        { label: 'Field', render: function (row) { return esc(row.key.replace(/_/g, ' ')); } },
-                        { label: 'Value', render: function (row) { return esc(row.value); } },
-                    ], rows, 'No profile data available.');
-                });
-            });
-        });
-        return sectionId;
-    }
-
-    /* ─── Faculty: verify students ──────────────────────── */
     function buildFacultyDashboard(main) {
-        buildProfileSection(main, 'faculty-profile', 'My Profile', '/api/faculty/profile/');
-        var sec = createSection('my-students', 'My Department — Students');
+        var sec = createSection('overview', 'Overview');
         main.appendChild(sec);
-        registerLoader('my-students', function (card) {
-            apiFetch('/api/faculty/manage-students/').then(function (res) {
-                return res.json().then(function (data) {
-                    if (!res.ok) { card.innerHTML = '<div class="state-error">Failed to load students.</div>'; return; }
-                    var rows = Array.isArray(data) ? data : (data.results || []);
-                    card.innerHTML = buildTable([
-                        { label: 'Name',       key: 'full_name' },
-                        { label: 'Email',      render: function (r) { return esc(r.user && r.user.mrce_email); } },
-                        { label: 'Department', key: 'department' },
-                        { label: 'Status',     render: function (r) { return statusBadge(r.user); } },
-                        { label: 'Actions',    render: function (r) {
-                            if (!r.user) return '—';
-                            return verifyButtons('faculty-student', r.user.id);
-                        }},
-                    ], rows, 'No students found in your department.');
-                });
-            });
+        registerLoader('overview', function (card) {
+            card.innerHTML = '<div class="state-empty">Student management moved to the Staff page.</div>';
         });
-        return ['faculty-profile', 'my-students'];
+        return ['overview'];
     }
 
-    /* ─── HOD: verify students + verify faculty ─────────── */
+    /* ─── HOD: verify faculty ───────────────────────────── */
     function buildHODDashboard(main) {
-        buildProfileSection(main, 'board-profile', 'My Profile', '/api/board/profile/');
-        var secS = createSection('dept-students', 'Department Students');
         var secF = createSection('dept-faculty',  'Department Faculty');
-        main.appendChild(secS);
         main.appendChild(secF);
-
-        registerLoader('dept-students', function (card) {
-            apiFetch('/api/board/manage-students/').then(function (res) {
-                return res.json().then(function (data) {
-                    if (!res.ok) { card.innerHTML = '<div class="state-error">Failed to load students.</div>'; return; }
-                    var rows = Array.isArray(data) ? data : (data.results || []);
-                    card.innerHTML = buildTable([
-                        { label: 'Name',       key: 'full_name' },
-                        { label: 'Email',      render: function (r) { return esc(r.user && r.user.mrce_email); } },
-                        { label: 'Department', key: 'department' },
-                        { label: 'Status',     render: function (r) { return statusBadge(r.user); } },
-                        { label: 'Actions',    render: function (r) {
-                            if (!r.user) return '—';
-                            return verifyButtons('board-student', r.user.id);
-                        }},
-                    ], rows, 'No students found in your department.');
-                });
-            });
-        });
 
         registerLoader('dept-faculty', function (card) {
             apiFetch('/api/board/manage-faculty/').then(function (res) {
@@ -298,41 +200,16 @@
             });
         });
 
-        return ['board-profile', 'dept-students', 'dept-faculty'];
+        return ['dept-faculty'];
     }
 
     /* ─── TPO / Principal ───────────────────────────────── */
     function buildTPODashboard(main) {
-        buildProfileSection(main, 'board-profile', 'My Profile', '/api/board/profile/');
-        var secS  = createSection('all-students',   'All Students');
         var secF  = createSection('all-faculty',    'All Faculty');
         var secBM = createSection('board-members',  'Board Members');
         var secV  = createSection('visitors',       'Visitors');
         var secD  = createSection('departments',    'Departments');
-        [secS, secF, secBM, secV, secD].forEach(function (s) { main.appendChild(s); });
-
-        /* students */
-        registerLoader('all-students', function (card) {
-            apiFetch('/api/board/manage-students/').then(function (res) {
-                return res.json().then(function (data) {
-                    if (!res.ok) { card.innerHTML = '<div class="state-error">Failed to load.</div>'; return; }
-                    var rows = Array.isArray(data) ? data : (data.results || []);
-                    card.innerHTML = buildTable([
-                        { label: 'Name',       key: 'full_name' },
-                        { label: 'Email',      render: function (r) { return esc(r.user && r.user.mrce_email); } },
-                        { label: 'Department', key: 'department' },
-                        { label: 'Status',     render: function (r) { return statusBadge(r.user); } },
-                        { label: 'Actions',    render: function (r) {
-                            if (!r.user) return '—';
-                            var u = r.user; var id = u.id; var btns = '';
-                            if (!u.is_verified) { btns += verifyButtons('board-student', id); }
-                            if (u.is_verified)  { btns += activateButtons('board-student', id, u.is_active); }
-                            return btns || '—';
-                        }},
-                    ], rows, 'No students registered.');
-                });
-            });
-        });
+        [secF, secBM, secV, secD].forEach(function (s) { main.appendChild(s); });
 
         /* faculty */
         registerLoader('all-faculty', function (card) {
@@ -417,18 +294,21 @@
             });
         });
 
-        return ['board-profile', 'all-students', 'all-faculty', 'board-members', 'visitors', 'departments'];
+        return ['all-faculty', 'board-members', 'visitors', 'departments'];
     }
 
     /* ─── Student ───────────────────────────────────────── */
     function buildStudentDashboard(main) {
-        buildProfileSection(main, 'my-profile', 'My Profile', '/api/student/profile/');
-        return ['my-profile'];
+        var sec = createSection('overview', 'Overview');
+        main.appendChild(sec);
+        registerLoader('overview', function (card) {
+            card.innerHTML = '<div class="state-empty">Dashboard is intentionally empty for student accounts.</div>';
+        });
+        return ['overview'];
     }
 
     /* ─── Visitor ───────────────────────────────────────── */
     function buildVisitorDashboard(main) {
-        buildProfileSection(main, 'visitor-profile', 'My Profile', '/api/visitor/profile/');
         var sec = createSection('browse-students', 'Placed Students');
         main.appendChild(sec);
         registerLoader('browse-students', function (card) {
@@ -445,7 +325,7 @@
                 });
             });
         });
-        return ['visitor-profile', 'browse-students'];
+        return ['browse-students'];
     }
 
     /* ─── Assemble dashboard by role ────────────────────── */
@@ -455,35 +335,21 @@
         var main        = document.getElementById('dash-main');
         main.innerHTML  = '';
 
-        /* Update navbar user info */
-        var nameEl = document.getElementById('dash-user-name');
-        var roleEl = document.getElementById('dash-role-badge');
-        if (nameEl) nameEl.textContent = user.mrce_email || 'User';
-        if (roleEl) {
-            var label = role.replace(/_/g, ' ');
-            if (designation) label += ' · ' + designation;
-            roleEl.textContent = label;
-        }
-
         var tabs;
         var sections;
 
         if (role === 'faculty') {
-            tabs = [{ id: 'faculty-profile', label: 'Profile' }, { id: 'my-students', label: 'Students' }];
+            tabs = [{ id: 'overview', label: 'Overview' }];
             sections = buildFacultyDashboard(main);
 
         } else if (role === 'board_member' && designation === 'hod') {
             tabs = [
-                { id: 'board-profile', label: 'Profile' },
-                { id: 'dept-students', label: 'Students' },
                 { id: 'dept-faculty',  label: 'Faculty' },
             ];
             sections = buildHODDashboard(main);
 
         } else if (role === 'board_member' && (designation === 'tpo' || designation === 'principal')) {
             tabs = [
-                { id: 'board-profile', label: 'Profile' },
-                { id: 'all-students',  label: 'Students' },
                 { id: 'all-faculty',   label: 'Faculty' },
                 { id: 'board-members', label: 'Board Members' },
                 { id: 'visitors',      label: 'Visitors' },
@@ -492,11 +358,11 @@
             sections = buildTPODashboard(main);
 
         } else if (role === 'student') {
-            tabs = [{ id: 'my-profile', label: 'My Profile' }];
+            tabs = [{ id: 'overview', label: 'Overview' }];
             sections = buildStudentDashboard(main);
 
         } else if (role === 'visitor') {
-            tabs = [{ id: 'visitor-profile', label: 'Profile' }, { id: 'browse-students', label: 'Browse Students' }];
+            tabs = [{ id: 'browse-students', label: 'Browse Students' }];
             sections = buildVisitorDashboard(main);
 
         } else {
@@ -512,24 +378,12 @@
         }
     }
 
-    /* ─── Logout ────────────────────────────────────────── */
-    document.getElementById('dash-logout-btn').addEventListener('click', function () {
-        clearSession();
-        window.location.href = './login.html';
+    document.addEventListener('mrce:shell-ready', function (event) {
+        buildDashboard(event.detail.user);
     });
 
-    /* ─── Init ──────────────────────────────────────────── */
-    (function init() {
-        var token = getToken();
-        if (!token) { window.location.href = './login.html'; return; }
-
-        apiFetch('/api/auth/profile/')
-            .then(function (res) {
-                if (!res.ok) { clearSession(); window.location.href = './login.html'; return null; }
-                return res.json();
-            })
-            .then(function (user) { if (user) buildDashboard(user); })
-            .catch(function () { clearSession(); window.location.href = './login.html'; });
-    })();
+    if (window.MRCEAppShell && window.MRCEAppShell.getCurrentUser()) {
+        buildDashboard(window.MRCEAppShell.getCurrentUser());
+    }
 
 })();
