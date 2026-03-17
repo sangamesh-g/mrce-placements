@@ -7,6 +7,7 @@
         board_member: '/api/auth/register-board-member/',
         visitor: '/api/auth/register-visitor/',
     };
+    const PUBLIC_DEPARTMENTS_ENDPOINT = '/api/auth/departments/';
 
     const page = document.body.dataset.authPage;
     const feedbackCard = document.getElementById('auth-feedback');
@@ -193,6 +194,79 @@
         };
     }
 
+    function setSelectPlaceholder(select, text) {
+        if (!select) {
+            return;
+        }
+
+        select.innerHTML = '';
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = text;
+        select.appendChild(option);
+    }
+
+    function populateDepartmentSelect(select, departments, valueKey) {
+        if (!select) {
+            return;
+        }
+
+        setSelectPlaceholder(select, 'Select Department');
+        departments.forEach(function (department) {
+            const option = document.createElement('option');
+            const value = department[valueKey];
+            if (value == null || value === '') {
+                return;
+            }
+
+            option.value = String(value);
+            option.textContent = (department.code || '') + ' - ' + department.name;
+            select.appendChild(option);
+        });
+    }
+
+    async function loadRegistrationDepartments() {
+        const facultyDepartment = document.getElementById('faculty_department');
+        const studentDepartment = document.getElementById('student_department');
+        const boardDepartment = document.getElementById('board_department');
+
+        if (!facultyDepartment && !studentDepartment && !boardDepartment) {
+            return;
+        }
+
+        [facultyDepartment, studentDepartment, boardDepartment].forEach(function (select) {
+            setSelectPlaceholder(select, 'Loading departments...');
+        });
+
+        try {
+            const response = await requestWithFallback(PUBLIC_DEPARTMENTS_ENDPOINT, {
+                method: 'GET',
+            });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(flattenMessages(payload, 'error').join(' ') || 'Unable to load departments.');
+            }
+
+            const departments = Array.isArray(payload) ? payload : payload.results;
+            if (!Array.isArray(departments) || departments.length === 0) {
+                [facultyDepartment, studentDepartment, boardDepartment].forEach(function (select) {
+                    setSelectPlaceholder(select, 'No departments available');
+                });
+                return;
+            }
+
+            populateDepartmentSelect(facultyDepartment, departments, 'name');
+            populateDepartmentSelect(studentDepartment, departments, 'name');
+            populateDepartmentSelect(boardDepartment, departments, 'id');
+        } catch (error) {
+            [facultyDepartment, studentDepartment, boardDepartment].forEach(function (select) {
+                setSelectPlaceholder(select, 'Unable to load departments');
+            });
+            showFeedback('error', 'Department loading failed', String(error.message || error));
+        }
+    }
+
     async function handleLoginSubmit(event) {
         event.preventDefault();
         const form = event.currentTarget;
@@ -337,6 +411,7 @@
     }
 
     if (page === 'register' && registerForm) {
+        loadRegistrationDepartments();
         registerForm.addEventListener('submit', handleRegisterSubmit);
     }
 })();

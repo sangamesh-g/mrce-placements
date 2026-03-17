@@ -40,6 +40,17 @@ from .permissions import (
 
 @extend_schema(
     tags=['Authentication'],
+    summary='List available departments for registration',
+    description='Public endpoint that returns departments created by board leadership. Used to populate registration dropdowns.',
+    responses={200: DepartmentSerializer(many=True)},
+)
+class PublicDepartmentListView(generics.ListAPIView):
+    permission_classes = (AllowAny,)
+    serializer_class = DepartmentSerializer
+    queryset = Department.objects.all().order_by('code')
+
+@extend_schema(
+    tags=['Authentication'],
     summary='Register Student with Complete Profile',
     description='Register a new student account with all academic and personal details. Email must be @mrce.in domain.',
     request=StudentRegistrationSerializer,

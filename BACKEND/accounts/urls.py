@@ -2,6 +2,7 @@ from django.urls import path
 from .views import (
     # Authentication
     StudentRegisterView, FacultyRegisterView, BoardMemberRegisterView, VisitorRegisterView, LoginView, UserProfileView,
+    PublicDepartmentListView,
     # Student
     StudentProfileView, MarkStudentPassoutView,
     # Faculty
@@ -22,6 +23,7 @@ urlpatterns = [
     path('auth/register-faculty/', FacultyRegisterView.as_view(), name='faculty_register'),
     path('auth/register-board-member/', BoardMemberRegisterView.as_view(), name='board_member_register'),
     path('auth/register-visitor/', VisitorRegisterView.as_view(), name='visitor_register'),
+    path('auth/departments/', PublicDepartmentListView.as_view(), name='auth_departments'),
     path('auth/login/', LoginView.as_view(), name='auth_login'),
     path('auth/profile/', UserProfileView.as_view(), name='auth_profile'),
     
