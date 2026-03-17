@@ -686,3 +686,27 @@ class FacultyVerificationSerializer(serializers.Serializer):
     faculty_id = serializers.IntegerField(required=True)
     verified = serializers.BooleanField(required=True)
     remarks = serializers.CharField(required=False, allow_blank=True)
+
+
+class VisitorVerificationSerializer(serializers.Serializer):
+    """Serializer for board member to verify visitor accounts."""
+
+    visitor_id = serializers.IntegerField(required=True)
+    verified = serializers.BooleanField(required=True)
+    remarks = serializers.CharField(required=False, allow_blank=True)
+
+
+class BoardMemberVerificationSerializer(serializers.Serializer):
+    """Serializer for TPO/Principal to verify board member accounts."""
+
+    board_member_id = serializers.IntegerField(required=True)
+    verified = serializers.BooleanField(required=True)
+    remarks = serializers.CharField(required=False, allow_blank=True)
+
+
+class UserActivationSerializer(serializers.Serializer):
+    """Serializer to activate or deactivate any user account by user id."""
+
+    user_id = serializers.IntegerField(required=True)
+    active = serializers.BooleanField(required=True)
+    remarks = serializers.CharField(required=False, allow_blank=True)

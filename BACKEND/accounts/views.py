@@ -20,7 +20,8 @@ from .serializers import (
     VisitorProfileSerializer, VisitorProfileCreateSerializer,
     DepartmentSerializer, DepartmentCreateSerializer,
     HODProfileSerializer, HODAssignmentSerializer,
-    StudentVerificationSerializer, StudentActivationSerializer, FacultyVerificationSerializer
+    StudentVerificationSerializer, StudentActivationSerializer, FacultyVerificationSerializer,
+    VisitorVerificationSerializer, BoardMemberVerificationSerializer, UserActivationSerializer,
 )
 from .permissions import (
     IsStudent,
@@ -745,140 +746,277 @@ class VisitorStudentListView(generics.ListAPIView):
         )
 
 
+def _toggle_user_verification(user_id, expected_role, verified, role_label):
+    try:
+        user = User.objects.get(id=user_id, role=expected_role)
+    except User.DoesNotExist:
+        return None, Response({'error': f'{role_label} not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    user.is_verified = verified
+    user.save(update_fields=['is_verified', 'updated_at'])
+    return user, None
+
+
+def _toggle_user_activation(user_id, expected_role, active, role_label):
+    try:
+        user = User.objects.get(id=user_id, role=expected_role)
+    except User.DoesNotExist:
+        return None, Response({'error': f'{role_label} not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    user.is_active = active
+    user.save(update_fields=['is_active', 'updated_at'])
+    return user, None
+
+
 @extend_schema(
     tags=['Board Member'],
-    summary='Activate Student Account',
-    description='Board member activates a verified student account for placement participation.',
-    request=StudentActivationSerializer,
-    responses={
-        200: UserSerializer,
-        400: OpenApiTypes.OBJECT,
-        404: OpenApiTypes.OBJECT,
-    },
-    examples=[
-        OpenApiExample(
-            'Activate Student Example',
-            value={
-                "student_id": 1,
-                "active": True,
-                "remarks": "Approved for placements"
-            },
-            request_only=True,
-        )
-    ]
+    summary='Verify Student Account',
+    description='Only TPO/Principal can verify student accounts.',
+    request=StudentVerificationSerializer,
+    responses={200: UserSerializer, 404: OpenApiTypes.OBJECT},
 )
-class BoardMemberActivateStudentView(APIView):
-    """Activate student account"""
-    permission_classes = (IsAuthenticated, IsBoardMember)
+class BoardMemberVerifyStudentView(APIView):
+    """Verify student account by TPO/Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
 
     def post(self, request):
-        serializer = StudentActivationSerializer(data=request.data)
+        serializer = StudentVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
-        student_id = serializer.validated_data['student_id']
-        active = serializer.validated_data['active']
-        board_profile = getattr(request.user, 'board_member_profile', None)
 
-        if board_profile is None:
-            return Response({'error': 'Board member profile not found.'}, status=status.HTTP_403_FORBIDDEN)
+        user, error_response = _toggle_user_verification(
+            serializer.validated_data['student_id'],
+            'student',
+            serializer.validated_data['verified'],
+            'Student',
+        )
+        if error_response:
+            return error_response
 
-        can_manage_all = board_profile.designation in ('tpo', 'principal')
-        can_manage_department = board_profile.designation == 'hod' and board_profile.department is not None
-
-        if not can_manage_all and not can_manage_department:
-            return Response({'error': 'You do not have permission to activate students.'}, status=status.HTTP_403_FORBIDDEN)
-        
-        try:
-            user = User.objects.get(id=student_id, role='student')
-            student_profile = StudentProfile.objects.get(user=user)
-
-            if can_manage_department:
-                matches_department = (
-                    student_profile.department.strip().lower() == board_profile.department.name.strip().lower()
-                    or student_profile.department.strip().lower() == board_profile.department.code.strip().lower()
-                )
-                if not matches_department:
-                    return Response({
-                        'error': 'HOD can activate students only from their own department.'
-                    }, status=status.HTTP_403_FORBIDDEN)
-            
-            # Check if verified first
-            if not user.is_verified:
-                return Response({
-                    'error': 'Student must be verified by faculty before activation'
-                }, status=status.HTTP_400_BAD_REQUEST)
-            
-            user.is_active = active
-            user.save()
-            
-            return Response({
-                'message': f'Student {"activated" if active else "deactivated"} successfully',
-                'user': UserSerializer(user).data
-            }, status=status.HTTP_200_OK)
-        except (User.DoesNotExist, StudentProfile.DoesNotExist):
-            return Response({
-                'error': 'Student not found'
-            }, status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            'message': f'Student {"verified" if serializer.validated_data["verified"] else "unverified"} successfully',
+            'user': UserSerializer(user).data,
+        }, status=status.HTTP_200_OK)
 
 
 @extend_schema(
     tags=['Board Member'],
     summary='Verify Faculty Account',
-    description='Board members can verify faculty accounts. TPO/Principal can verify all faculties; HOD can verify only faculty in their own department.',
+    description='Only TPO/Principal can verify faculty accounts.',
     request=FacultyVerificationSerializer,
-    responses={
-        200: UserSerializer,
-        403: OpenApiTypes.OBJECT,
-        404: OpenApiTypes.OBJECT,
-    },
+    responses={200: UserSerializer, 404: OpenApiTypes.OBJECT},
 )
 class BoardMemberVerifyFacultyView(APIView):
-    """Verify faculty account by board member."""
-    permission_classes = (IsAuthenticated, IsBoardMember)
+    """Verify faculty account by TPO/Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
 
     def post(self, request):
         serializer = FacultyVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        faculty_id = serializer.validated_data['faculty_id']
-        verified = serializer.validated_data['verified']
-        board_profile = getattr(request.user, 'board_member_profile', None)
+        user, error_response = _toggle_user_verification(
+            serializer.validated_data['faculty_id'],
+            'faculty',
+            serializer.validated_data['verified'],
+            'Faculty',
+        )
+        if error_response:
+            return error_response
 
-        if board_profile is None:
-            return Response({'error': 'Board member profile not found.'}, status=status.HTTP_403_FORBIDDEN)
+        return Response({
+            'message': f'Faculty {"verified" if serializer.validated_data["verified"] else "unverified"} successfully',
+            'user': UserSerializer(user).data,
+        }, status=status.HTTP_200_OK)
 
-        can_manage_all = board_profile.designation in ('tpo', 'principal')
-        can_manage_department = board_profile.designation == 'hod' and board_profile.department is not None
 
-        if not can_manage_all and not can_manage_department:
-            return Response({'error': 'You do not have permission to verify faculty.'}, status=status.HTTP_403_FORBIDDEN)
+@extend_schema(
+    tags=['Board Member'],
+    summary='Verify Visitor Account',
+    description='Only TPO/Principal can verify visitor accounts.',
+    request=VisitorVerificationSerializer,
+    responses={200: UserSerializer, 404: OpenApiTypes.OBJECT},
+)
+class BoardMemberVerifyVisitorView(APIView):
+    """Verify visitor account by TPO/Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+
+    def post(self, request):
+        serializer = VisitorVerificationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user, error_response = _toggle_user_verification(
+            serializer.validated_data['visitor_id'],
+            'visitor',
+            serializer.validated_data['verified'],
+            'Visitor',
+        )
+        if error_response:
+            return error_response
+
+        return Response({
+            'message': f'Visitor {"verified" if serializer.validated_data["verified"] else "unverified"} successfully',
+            'user': UserSerializer(user).data,
+        }, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Verify Board Member Account',
+    description='Only TPO/Principal can verify another board member account.',
+    request=BoardMemberVerificationSerializer,
+    responses={200: UserSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+)
+class BoardMemberVerifyBoardMemberView(APIView):
+    """Verify board member account by TPO/Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+
+    def post(self, request):
+        serializer = BoardMemberVerificationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        target_id = serializer.validated_data['board_member_id']
+        if request.user.id == target_id:
+            return Response({'error': 'You cannot verify your own board member account.'}, status=status.HTTP_403_FORBIDDEN)
+
+        user, error_response = _toggle_user_verification(
+            target_id,
+            'board_member',
+            serializer.validated_data['verified'],
+            'Board member',
+        )
+        if error_response:
+            return error_response
+
+        return Response({
+            'message': f'Board member {"verified" if serializer.validated_data["verified"] else "unverified"} successfully',
+            'user': UserSerializer(user).data,
+        }, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Activate Student Account',
+    description='Only TPO/Principal can activate student accounts. Student must be verified before activation.',
+    request=StudentActivationSerializer,
+    responses={200: UserSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+)
+class BoardMemberActivateStudentView(APIView):
+    """Activate student account by TPO/Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+
+    def post(self, request):
+        serializer = StudentActivationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
 
         try:
-            user = User.objects.get(id=faculty_id, role='faculty')
-            faculty_profile = FacultyProfile.objects.get(user=user)
+            user = User.objects.get(id=serializer.validated_data['student_id'], role='student')
+            StudentProfile.objects.get(user=user)
+        except (User.DoesNotExist, StudentProfile.DoesNotExist):
+            return Response({'error': 'Student not found'}, status=status.HTTP_404_NOT_FOUND)
 
-            if can_manage_department:
-                faculty_department = faculty_profile.department.strip().lower()
-                matches_department = (
-                    faculty_department == board_profile.department.name.strip().lower()
-                    or faculty_department == board_profile.department.code.strip().lower()
-                )
-                if not matches_department:
-                    return Response({
-                        'error': 'HOD can verify faculty only from their own department.'
-                    }, status=status.HTTP_403_FORBIDDEN)
+        if serializer.validated_data['active'] and not user.is_verified:
+            return Response({'error': 'Student must be verified before activation.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            user.is_verified = verified
-            user.save()
+        user.is_active = serializer.validated_data['active']
+        user.save(update_fields=['is_active', 'updated_at'])
 
-            return Response({
-                'message': f'Faculty {"verified" if verified else "unverified"} successfully',
-                'user': UserSerializer(user).data
-            }, status=status.HTTP_200_OK)
-        except (User.DoesNotExist, FacultyProfile.DoesNotExist):
-            return Response({
-                'error': 'Faculty not found'
-            }, status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            'message': f'Student {"activated" if serializer.validated_data["active"] else "deactivated"} successfully',
+            'user': UserSerializer(user).data,
+        }, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Activate Faculty Account',
+    description='Only TPO/Principal can activate faculty accounts.',
+    request=UserActivationSerializer,
+    responses={200: UserSerializer, 404: OpenApiTypes.OBJECT},
+)
+class BoardMemberActivateFacultyView(APIView):
+    """Activate faculty account by TPO/Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+
+    def post(self, request):
+        serializer = UserActivationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user, error_response = _toggle_user_activation(
+            serializer.validated_data['user_id'],
+            'faculty',
+            serializer.validated_data['active'],
+            'Faculty',
+        )
+        if error_response:
+            return error_response
+
+        return Response({
+            'message': f'Faculty {"activated" if serializer.validated_data["active"] else "deactivated"} successfully',
+            'user': UserSerializer(user).data,
+        }, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Activate Visitor Account',
+    description='Only TPO/Principal can activate visitor accounts.',
+    request=UserActivationSerializer,
+    responses={200: UserSerializer, 404: OpenApiTypes.OBJECT},
+)
+class BoardMemberActivateVisitorView(APIView):
+    """Activate visitor account by TPO/Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+
+    def post(self, request):
+        serializer = UserActivationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user, error_response = _toggle_user_activation(
+            serializer.validated_data['user_id'],
+            'visitor',
+            serializer.validated_data['active'],
+            'Visitor',
+        )
+        if error_response:
+            return error_response
+
+        return Response({
+            'message': f'Visitor {"activated" if serializer.validated_data["active"] else "deactivated"} successfully',
+            'user': UserSerializer(user).data,
+        }, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Activate Board Member Account',
+    description='Only TPO/Principal can activate board member accounts.',
+    request=UserActivationSerializer,
+    responses={200: UserSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+)
+class BoardMemberActivateBoardMemberView(APIView):
+    """Activate board member account by TPO/Principal."""
+    permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
+
+    def post(self, request):
+        serializer = UserActivationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        target_id = serializer.validated_data['user_id']
+        if request.user.id == target_id:
+            return Response({'error': 'You cannot change your own board member activation status.'}, status=status.HTTP_403_FORBIDDEN)
+
+        user, error_response = _toggle_user_activation(
+            target_id,
+            'board_member',
+            serializer.validated_data['active'],
+            'Board member',
+        )
+        if error_response:
+            return error_response
+
+        return Response({
+            'message': f'Board member {"activated" if serializer.validated_data["active"] else "deactivated"} successfully',
+            'user': UserSerializer(user).data,
+        }, status=status.HTTP_200_OK)
 
 
 # ============= ADMIN APIs =============

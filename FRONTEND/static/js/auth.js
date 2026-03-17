@@ -234,7 +234,6 @@
                 { label: 'Active', value: payload.user.is_active ? 'Yes' : 'No' },
             ], 'The form tries the local backend first and falls back to the Render deployment only if localhost is unreachable.');
             form.reset();
-            redirectToDashboard(payload.user);
         } catch (error) {
             showFeedback('error', 'Request error', String(error.message || error));
         } finally {

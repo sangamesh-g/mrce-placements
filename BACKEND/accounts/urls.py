@@ -5,9 +5,12 @@ from .views import (
     # Student
     StudentProfileView, MarkStudentPassoutView,
     # Faculty
-    FacultyProfileView, FacultyStudentListView, FacultyVerifyStudentView,
+    FacultyProfileView, FacultyStudentListView,
     # Board Member
-    BoardMemberProfileView, BoardMemberStudentListView, BoardMemberActivateStudentView, BoardMemberVerifyFacultyView, DepartmentListCreateView, AssignDepartmentHODView,
+    BoardMemberProfileView, BoardMemberStudentListView,
+    BoardMemberVerifyStudentView, BoardMemberVerifyFacultyView, BoardMemberVerifyVisitorView, BoardMemberVerifyBoardMemberView,
+    BoardMemberActivateStudentView, BoardMemberActivateFacultyView, BoardMemberActivateVisitorView, BoardMemberActivateBoardMemberView,
+    DepartmentListCreateView, AssignDepartmentHODView,
     # Visitor
     VisitorProfileView, VisitorStudentListView,
     # Admin
@@ -30,13 +33,18 @@ urlpatterns = [
     # ============= FACULTY APIs =============
     path('faculty/profile/', FacultyProfileView.as_view(), name='faculty_profile'),
     path('faculty/students/', FacultyStudentListView.as_view(), name='faculty_students'),
-    path('faculty/verify-student/', FacultyVerifyStudentView.as_view(), name='faculty_verify_student'),
     
     # ============= BOARD MEMBER APIs =============
     path('board/profile/', BoardMemberProfileView.as_view(), name='board_profile'),
     path('board/students/', BoardMemberStudentListView.as_view(), name='board_students'),
-    path('board/activate-student/', BoardMemberActivateStudentView.as_view(), name='board_activate_student'),
+    path('board/verify-student/', BoardMemberVerifyStudentView.as_view(), name='board_verify_student'),
     path('board/verify-faculty/', BoardMemberVerifyFacultyView.as_view(), name='board_verify_faculty'),
+    path('board/verify-visitor/', BoardMemberVerifyVisitorView.as_view(), name='board_verify_visitor'),
+    path('board/verify-board-member/', BoardMemberVerifyBoardMemberView.as_view(), name='board_verify_board_member'),
+    path('board/activate-student/', BoardMemberActivateStudentView.as_view(), name='board_activate_student'),
+    path('board/activate-faculty/', BoardMemberActivateFacultyView.as_view(), name='board_activate_faculty'),
+    path('board/activate-visitor/', BoardMemberActivateVisitorView.as_view(), name='board_activate_visitor'),
+    path('board/activate-board-member/', BoardMemberActivateBoardMemberView.as_view(), name='board_activate_board_member'),
     path('board/departments/', DepartmentListCreateView.as_view(), name='board_departments'),
     path('board/assign-hod/', AssignDepartmentHODView.as_view(), name='board_assign_hod'),
 
