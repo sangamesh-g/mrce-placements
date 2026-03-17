@@ -31,6 +31,7 @@
             '<article class="department-card">',
             '<div class="department-card-head">',
             '<div><h3>' + esc(department.name) + '</h3></div>',
+            '<a class="profile-link-btn" href="./department-profile.html?id=' + esc(department.id) + '">Open Profile</a>',
             '<span class="department-code">' + esc(department.code) + '</span>',
             '</div>',
             '<div class="department-meta">',

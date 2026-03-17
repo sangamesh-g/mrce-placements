@@ -1,0 +1,200 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600&display=swap');
+
+:root {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --ink: #182233;
+    --muted: #607089;
+    --line: rgba(24, 34, 51, 0.1);
+    --brand: #0f5b55;
+    --brand-dark: #0b3f3b;
+    --success: #166534;
+    --danger: #be123c;
+    --shadow: 0 18px 48px rgba(33, 47, 73, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Manrope', sans-serif;
+    color: var(--ink);
+    background:
+        radial-gradient(circle at top left, rgba(15, 91, 85, 0.14), transparent 30%),
+        radial-gradient(circle at right bottom, rgba(170, 100, 55, 0.12), transparent 28%),
+        linear-gradient(180deg, #f8fafc 0%, #eff3f8 100%);
+}
+
+.dept-profile-shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 2rem 1.3rem 3rem;
+}
+
+.dept-profile-hero {
+    border-radius: 24px;
+    color: #fff;
+    padding: 1.6rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+    background: linear-gradient(135deg, rgba(15, 91, 85, 0.97), rgba(16, 34, 57, 0.97));
+    box-shadow: var(--shadow);
+}
+
+.eyebrow {
+    margin: 0 0 .5rem;
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    opacity: .72;
+}
+
+.dept-profile-hero h1 {
+    margin: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 3vw, 3rem);
+    line-height: 1;
+}
+
+.dept-profile-hero p {
+    margin: .8rem 0 0;
+    color: rgba(255,255,255,0.82);
+}
+
+.back-link {
+    text-decoration: none;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+    padding: .55rem .9rem;
+    background: rgba(255,255,255,0.08);
+}
+
+.dept-stat-grid {
+    margin-top: 1.1rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .9rem;
+}
+
+.stat-card {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(255,255,255,0.95);
+    box-shadow: var(--shadow);
+    padding: .95rem 1rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-card .value {
+    font-size: 1.6rem;
+    font-weight: 800;
+}
+
+.stat-card .label {
+    font-size: .76rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+.dept-members-grid {
+    margin-top: 1rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .9rem;
+}
+
+.panel {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(255,255,255,0.95);
+    box-shadow: var(--shadow);
+    padding: 1rem;
+}
+
+.panel h2 {
+    margin: 0 0 .7rem;
+    font-size: .95rem;
+}
+
+.panel-list {
+    display: grid;
+    gap: .5rem;
+    max-height: 430px;
+    overflow: auto;
+}
+
+.panel-list.loading,
+.panel-list.empty,
+.panel-list.error {
+    color: var(--muted);
+}
+
+.person-card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: .6rem .65rem;
+}
+
+.person-card strong,
+.person-card span,
+.person-card small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.person-card strong {
+    font-size: .86rem;
+}
+
+.person-card span {
+    color: var(--muted);
+    font-size: .77rem;
+}
+
+.person-card small {
+    margin-top: .12rem;
+    font-size: .72rem;
+    color: #6b7280;
+}
+
+.status-pill {
+    margin-top: .4rem;
+    display: inline-flex;
+    border-radius: 999px;
+    padding: .18rem .5rem;
+    font-size: .65rem;
+    font-weight: 800;
+}
+
+.status-pill.active {
+    background: rgba(22, 101, 52, 0.12);
+    color: var(--success);
+}
+
+.status-pill.inactive {
+    background: rgba(190, 18, 60, 0.12);
+    color: var(--danger);
+}
+
+@media (max-width: 980px) {
+    .dept-profile-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .dept-stat-grid,
+    .dept-members-grid {
+        grid-template-columns: 1fr;
+    }
+}

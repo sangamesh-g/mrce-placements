@@ -67,7 +67,8 @@
 
         var currentPage = document.body.dataset.appPage || '';
         var links = pageLinksForUser(user).map(function (link) {
-            var active = currentPage === link.key ? ' active' : '';
+            var isDepartmentsPage = link.key === 'departments' && (currentPage === 'departments' || currentPage === 'department-profile');
+            var active = (currentPage === link.key || isDepartmentsPage) ? ' active' : '';
             return '<a class="shell-page-link' + active + '" href="' + link.href + '">' + esc(link.label) + '</a>';
         }).join('');
 
