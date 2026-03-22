@@ -35,6 +35,9 @@ urlpatterns = [
     # Accounts app endpoints (auth, student, faculty, board, admin)
     path('api/', include('accounts.urls')),
     
+    # Activities app endpoints (placement events)
+    path('api/activities/', include('activities.urls')),
+    
     # JWT Token endpoints (alternative to custom login)
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
