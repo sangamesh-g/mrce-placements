@@ -575,6 +575,7 @@ class StudentProfileStudentUpdateSerializer(serializers.ModelSerializer):
         model = StudentProfile
         fields = (
             'resume_file',
+            'technical_skills',
             'backlogs_count',
             'has_active_backlogs',
             'course_percentage',
