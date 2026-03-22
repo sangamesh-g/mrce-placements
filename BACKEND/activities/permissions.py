@@ -36,9 +36,24 @@ class IsFacultyOrHOD(permissions.BasePermission):
         )
 
 
+class IsTPOOrPrincipal(permissions.BasePermission):
+    """Allow only board members with TPO or Principal designation"""
+    
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated and request.user.role == 'board_member'):
+            return False
+        
+        try:
+            profile = request.user.board_member_profile
+            return profile.designation in ('tpo', 'principal')
+        except:
+            return False
+
+
 class CanManageEvent(permissions.BasePermission):
     """
-    Allow board members to create, update, and toggle event status.
+    Allow only TPO/Principal to create events.
+    Allow event creators to update their own events.
     Read permission for all authenticated users.
     """
     
@@ -46,19 +61,26 @@ class CanManageEvent(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             # GET requests: allow all authenticated users
             return request.user and request.user.is_authenticated
-        else:
-            # POST, PUT, PATCH: only board members
-            return (
-                request.user and 
-                request.user.is_authenticated and 
-                request.user.role == 'board_member'
-            )
+        
+        if request.method == 'POST':
+            # Only TPO/Principal can create events
+            if not (request.user and request.user.is_authenticated and request.user.role == 'board_member'):
+                return False
+            
+            try:
+                profile = request.user.board_member_profile
+                return profile.designation in ('tpo', 'principal')
+            except:
+                return False
+        
+        # For PUT, PATCH: allow if user is authenticated (creator check in has_object_permission)
+        return request.user and request.user.is_authenticated
     
     def has_object_permission(self, request, view, obj):
         if request.method in permissions.SAFE_METHODS:
             return True
         
-        # Only event creator can update their own event
+        # Only event creator can update/delete their own event
         return obj.created_by == request.user
 
 

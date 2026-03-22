@@ -17,7 +17,7 @@ from .serializers import (
 )
 from .permissions import (
     IsBoardMember, IsStudent, IsFacultyOrHOD, CanManageEvent, CanRegisterForEvent,
-    get_user_department, get_student_department, EligibilityChecker
+    IsTPOOrPrincipal, get_user_department, get_student_department, EligibilityChecker
 )
 
 
@@ -30,7 +30,7 @@ class EventViewSet(viewsets.ModelViewSet):
     
     - GET /events/ : List all active events
     - GET /events/{id}/ : Retrieve event details
-    - POST /events/create/ : Create new event (Board members only)
+    - POST /events/create/ : Create new event (TPO/Principal only)
     - PUT /events/{id}/update/ : Update event (Event creator only)
     - PATCH /events/{id}/toggle-active/ : Activate/Deactivate event (Event creator only)
     - POST /events/{id}/add-message/ : Add announcement message (Event creator only)
@@ -65,10 +65,12 @@ class EventViewSet(viewsets.ModelViewSet):
     
     def get_permissions(self):
         """Set permissions based on action"""
-        if self.action in ['create']:
-            return [IsBoardMember()]
-        elif self.action in ['update', 'partial_update', 'perform_toggle_active', 'add_message']:
-            return [IsBoardMember()]
+        if self.action == 'create':
+            # Only TPO/Principal can create events
+            return [IsTPOOrPrincipal()]
+        elif self.action in ['update', 'partial_update', 'toggle_active', 'add_message']:
+            # Creator only (enforced in has_object_permission)
+            return [permissions.IsAuthenticated()]
         return [permissions.IsAuthenticated()]
     
     def perform_create(self, serializer):
