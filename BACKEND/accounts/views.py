@@ -451,6 +451,15 @@ class FacultyProfileView(generics.RetrieveUpdateAPIView):
     description='GET lists own-department students. POST verifies/unverifies/rejects a student from own department.',
     responses={200: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
 )
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: StudentProfileSerializer(many=True)}
+    ),
+    post=extend_schema(
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}
+    ),
+)
 class FacultyStudentManagementView(APIView):
     """Single endpoint for faculty student listing and verification actions."""
     permission_classes = (IsAuthenticated, IsFaculty)
@@ -585,6 +594,15 @@ class BoardMemberProfileView(generics.RetrieveUpdateAPIView):
     description='GET lists students based on designation scope. POST performs verify/reject or activate/deactivate.',
     responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
 )
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: StudentProfileSerializer(many=True)}
+    ),
+    post=extend_schema(
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}
+    ),
+)
 class BoardMemberStudentManagementView(APIView):
     """Single endpoint for board student list and actions."""
     permission_classes = (IsAuthenticated, IsBoardMember)
@@ -657,6 +675,15 @@ class BoardMemberStudentManagementView(APIView):
     description='GET lists faculty by scope. POST performs verify/reject or activate/deactivate.',
     responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
 )
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: FacultyProfileSerializer(many=True)}
+    ),
+    post=extend_schema(
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}
+    ),
+)
 class BoardMemberFacultyManagementView(APIView):
     """Single endpoint for board faculty list and actions."""
     permission_classes = (IsAuthenticated, IsBoardMember)
@@ -727,6 +754,15 @@ class BoardMemberFacultyManagementView(APIView):
     description='TPO/Principal only. GET lists board members. POST verifies/rejects or activates/deactivates.',
     responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
 )
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: BoardMemberProfileSerializer(many=True)}
+    ),
+    post=extend_schema(
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}
+    ),
+)
 class BoardMemberBoardMemberManagementView(APIView):
     """Single endpoint for board-member list and actions by TPO/Principal."""
     permission_classes = (IsAuthenticated, IsTPOOrPrincipal)
@@ -769,6 +805,15 @@ class BoardMemberBoardMemberManagementView(APIView):
     summary='Board Manage Visitors (GET/POST)',
     description='TPO/Principal only. GET lists visitor users. POST verifies/rejects or activates/deactivates visitors.',
     responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+)
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: UserSerializer(many=True)}
+    ),
+    post=extend_schema(
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}
+    ),
 )
 class BoardMemberVisitorManagementView(APIView):
     """Single endpoint for visitor list and actions by TPO/Principal."""

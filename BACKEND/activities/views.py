@@ -37,6 +37,7 @@ class EventViewSet(viewsets.ModelViewSet):
     """
     
     permission_classes = [permissions.IsAuthenticated]
+    queryset = Event.objects.none()
     filterset_fields = ['event_type', 'is_active']
     search_fields = ['title', 'description']
     ordering_fields = ['start_datetime', 'created_at']
@@ -44,8 +45,15 @@ class EventViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         """Filter events based on user role and active status"""
+        if getattr(self, 'swagger_fake_view', False):
+            return Event.objects.none()
+
+        user = self.request.user
+        if not getattr(user, 'is_authenticated', False):
+            return Event.objects.filter(is_active=True)
+
         # Board members see all events
-        if self.request.user.role == 'board_member':
+        if getattr(user, 'role', None) == 'board_member':
             return Event.objects.all()
         
         # Other users see only active events
@@ -182,11 +190,18 @@ class EventRegistrationsView(generics.ListAPIView):
     
     serializer_class = RegistrationListSerializer
     permission_classes = [permissions.IsAuthenticated]
+    queryset = EventRegistration.objects.none()
     filterset_fields = ['status']
     
     def get_queryset(self):
         """Get registrations for the event"""
-        event_id = self.kwargs['event_id']
+        if getattr(self, 'swagger_fake_view', False):
+            return EventRegistration.objects.none()
+
+        event_id = self.kwargs.get('event_id')
+        if event_id is None:
+            return EventRegistration.objects.none()
+
         queryset = EventRegistration.objects.filter(
             event_id=event_id
         ).select_related('student', 'student__student_profile')
@@ -232,13 +247,21 @@ class MyApplicationsView(generics.ListAPIView):
     
     serializer_class = MyApplicationsSerializer
     permission_classes = [IsStudent]
+    queryset = EventRegistration.objects.none()
     filterset_fields = ['status']
     ordering = ['-applied_at']
     
     def get_queryset(self):
         """Get applications for current student"""
+        if getattr(self, 'swagger_fake_view', False):
+            return EventRegistration.objects.none()
+
+        user = self.request.user
+        if not getattr(user, 'is_authenticated', False):
+            return EventRegistration.objects.none()
+
         return EventRegistration.objects.filter(
-            student=self.request.user
+            student=user
         ).select_related('event').order_by('-applied_at')
 
 

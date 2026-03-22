@@ -2,6 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from typing import Optional
 from .models import User, StudentProfile, FacultyProfile, Department, BoardMemberProfile, HODProfile, VisitorProfile, validate_mrce_email
 
 
@@ -512,7 +513,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     designation = serializers.SerializerMethodField()
 
-    def get_designation(self, obj):
+    def get_designation(self, obj) -> Optional[str]:
         if obj.role == 'board_member':
             profile = getattr(obj, 'board_member_profile', None)
             if profile:

@@ -43,16 +43,16 @@ class EventSerializer(serializers.ModelSerializer):
             'current_participants_count'
         ]
     
-    def get_is_registration_open(self, obj):
+    def get_is_registration_open(self, obj) -> bool:
         return obj.is_registration_open()
     
-    def get_is_ongoing(self, obj):
+    def get_is_ongoing(self, obj) -> bool:
         return obj.is_ongoing()
     
-    def get_is_full(self, obj):
+    def get_is_full(self, obj) -> bool:
         return obj.is_full()
     
-    def get_available_spots(self, obj):
+    def get_available_spots(self, obj) -> int:
         return max(0, obj.max_participants - obj.current_participants_count)
     
     def validate(self, data):
@@ -111,7 +111,7 @@ class EventListSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'current_participants_count']
     
-    def get_available_spots(self, obj):
+    def get_available_spots(self, obj) -> int:
         return max(0, obj.max_participants - obj.current_participants_count)
 
 
@@ -274,19 +274,19 @@ class RegistrationListSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
     
-    def get_student_name(self, obj):
+    def get_student_name(self, obj) -> str:
         try:
             return obj.student.student_profile.full_name
         except:
             return "N/A"
     
-    def get_student_department(self, obj):
+    def get_student_department(self, obj) -> str:
         try:
             return obj.student.student_profile.department
         except:
             return "N/A"
     
-    def get_student_batch(self, obj):
+    def get_student_batch(self, obj) -> str:
         try:
             profile = obj.student.student_profile
             return f"{profile.student_batch_start_year}-{profile.student_batch_end_year}"
