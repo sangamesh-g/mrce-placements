@@ -504,6 +504,44 @@ class FacultyStudentManagementView(APIView):
 
 
 @extend_schema(
+    tags=['Faculty'],
+    summary='Faculty Student Action (Verify/Reject)',
+    description='POST to verify, unverify, or reject a student by ID in URL path.',
+    responses={200: UserSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+)
+class FacultyStudentActionView(APIView):
+    """Faculty action on specific student identified by URL path."""
+    permission_classes = (IsAuthenticated, IsFaculty)
+
+    def post(self, request, student_id, action):
+        """Handle student action: verify, unverify, reject"""
+        if action not in ('verify', 'unverify', 'reject'):
+            return Response({'error': "action must be one of: verify, unverify, reject."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user = User.objects.get(id=student_id, role='student')
+            student_profile = StudentProfile.objects.get(user=user)
+        except (User.DoesNotExist, StudentProfile.DoesNotExist):
+            return Response({'error': 'Student not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        faculty_department = get_user_department_name(request.user)
+        if not faculty_department or student_profile.department.strip().lower() != faculty_department.strip().lower():
+            return Response({'error': 'You can manage students only from your own department.'}, status=status.HTTP_403_FORBIDDEN)
+
+        managed_user, error_response = _toggle_user_verification(student_id, 'student', action, 'Student')
+        if error_response:
+            return error_response
+
+        if managed_user == 'deleted':
+            return Response({'message': 'Student account rejected and deleted.'}, status=status.HTTP_200_OK)
+
+        return Response({
+            'message': f'Student {action}ed successfully',
+            'user': UserSerializer(managed_user).data,
+        }, status=status.HTTP_200_OK)
+
+
+@extend_schema(
     tags=['Student'],
     summary='Mark Student Passout Status',
     description='Faculty or HOD can mark passout status for students in their own department.',
@@ -667,6 +705,59 @@ class BoardMemberStudentManagementView(APIView):
         target_user.is_active = active
         target_user.save(update_fields=['is_active', 'updated_at'])
         return Response({'message': f'Student {"activated" if active else "deactivated"} successfully', 'user': UserSerializer(target_user).data}, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=['Board Member'],
+    summary='Board Member Student Action (Verify/Activate)',
+    description='POST to verify, reject, or activate a student by ID in URL path.',
+    responses={200: UserSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+)
+class BoardMemberStudentActionView(APIView):
+    """Board member action on specific student identified by URL path."""
+    permission_classes = (IsAuthenticated, IsBoardMember)
+
+    def post(self, request, student_id, action):
+        """Handle student action: verify, unverify, reject, activate, deactivate"""
+        if action not in ('verify', 'unverify', 'reject', 'activate', 'deactivate'):
+            return Response({'error': "action must be one of: verify, unverify, reject, activate, deactivate."}, status=status.HTTP_400_BAD_REQUEST)
+
+        bp = getattr(request.user, 'board_member_profile', None)
+        if bp is None:
+            return Response({'error': 'Board profile not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            student_profile = StudentProfile.objects.select_related('user').get(user_id=student_id)
+            target_user = student_profile.user
+        except StudentProfile.DoesNotExist:
+            return Response({'error': 'Student not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if bp.designation == 'hod':
+            if bp.department is None:
+                return Response({'error': 'HOD has no department assigned.'}, status=status.HTTP_403_FORBIDDEN)
+            if student_profile.department.strip().lower() not in (bp.department.name.strip().lower(), bp.department.code.strip().lower()):
+                return Response({'error': 'You can only manage students in your department.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Handle verification actions
+        if action in ('verify', 'unverify', 'reject'):
+            user, error_response = _toggle_user_verification(student_id, 'student', action, 'Student')
+            if error_response:
+                return error_response
+            if user == 'deleted':
+                return Response({'message': 'Student account rejected and deleted.'}, status=status.HTTP_200_OK)
+            return Response({'message': f'Student {action}ed successfully', 'user': UserSerializer(user).data}, status=status.HTTP_200_OK)
+
+        # Handle activation actions
+        if bp.designation not in ('tpo', 'principal'):
+            return Response({'error': 'Only TPO/Principal can activate student accounts.'}, status=status.HTTP_403_FORBIDDEN)
+
+        is_active = (action == 'activate')
+        if is_active and not target_user.is_verified:
+            return Response({'error': 'Student must be verified before activation.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        target_user.is_active = is_active
+        target_user.save(update_fields=['is_active', 'updated_at'])
+        return Response({'message': f'Student {action}d successfully', 'user': UserSerializer(target_user).data}, status=status.HTTP_200_OK)
 
 
 @extend_schema(

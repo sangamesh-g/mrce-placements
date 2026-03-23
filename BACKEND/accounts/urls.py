@@ -6,10 +6,10 @@ from .views import (
     # Student
     StudentProfileView, MarkStudentPassoutView,
     # Faculty
-    FacultyProfileView, FacultyStudentManagementView,
+    FacultyProfileView, FacultyStudentManagementView, FacultyStudentActionView,
     # Board Member
     BoardMemberStudentManagementView, BoardMemberFacultyManagementView, BoardMemberBoardMemberManagementView, BoardMemberVisitorManagementView,
-    BoardMemberProfileView,
+    BoardMemberProfileView, BoardMemberStudentActionView,
     DepartmentListCreateView, AssignDepartmentHODView,
     # Visitor
     VisitorProfileView, VisitorStudentListView,
@@ -34,10 +34,12 @@ urlpatterns = [
     # ============= FACULTY APIs =============
     path('faculty/profile/', FacultyProfileView.as_view(), name='faculty_profile'),
     path('faculty/manage-students/', FacultyStudentManagementView.as_view(), name='faculty_manage_students'),
+    path('faculty/manage-students/<int:student_id>/<str:action>/', FacultyStudentActionView.as_view(), name='faculty_student_action'),
     
     # ============= BOARD MEMBER APIs =============
     path('board/profile/', BoardMemberProfileView.as_view(), name='board_profile'),
     path('board/manage-students/', BoardMemberStudentManagementView.as_view(), name='board_manage_students'),
+    path('board/manage-students/<int:student_id>/<str:action>/', BoardMemberStudentActionView.as_view(), name='board_student_action'),
     path('board/manage-faculty/', BoardMemberFacultyManagementView.as_view(), name='board_manage_faculty'),
     path('board/manage-board-members/', BoardMemberBoardMemberManagementView.as_view(), name='board_manage_board_members'),
     path('board/manage-visitors/', BoardMemberVisitorManagementView.as_view(), name='board_manage_visitors'),
