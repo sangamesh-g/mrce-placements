@@ -1051,12 +1051,26 @@ class VisitorProfileView(generics.RetrieveUpdateAPIView):
     responses={200: StudentProfileSerializer(many=True)},
 )
 class VisitorStudentListView(generics.ListAPIView):
-    """View students available for placements"""
+    """View students who applied for events."""
     permission_classes = (IsAuthenticated, IsVisitor)
     serializer_class = StudentProfileSerializer
 
     def get_queryset(self):
+        """Get students from all event registrations."""
+        if getattr(self, 'swagger_fake_view', False):
+            return StudentProfile.objects.none()
+        
+        # Import here to avoid circular imports
+        from activities.models import EventRegistration
+        
+        # Get students who registered for events
+        registered_student_ids = EventRegistration.objects.filter(
+            event__is_active=True
+        ).values_list('student_id', flat=True).distinct()
+        
+        # Return their profiles (verified and active)
         return StudentProfile.objects.select_related('user').filter(
+            user_id__in=registered_student_ids,
             user__is_verified=True,
             user__is_active=True
         )

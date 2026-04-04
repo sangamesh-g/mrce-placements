@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.utils import timezone
-from .models import Event, EventRegistration
+from .models import Event, EventRegistration, VisitorEventAccess
 from .permissions import EligibilityChecker
 import json
 
@@ -310,3 +310,85 @@ class ToggleEventActiveSerializer(serializers.Serializer):
                 "inactive_message is required when deactivating an event"
             )
         return data
+
+
+class VisitorEventAccessSerializer(serializers.ModelSerializer):
+    """Serializer for VisitorEventAccess model"""
+    
+    visitor_email = serializers.CharField(
+        source='visitor.mrce_email',
+        read_only=True
+    )
+    event_title = serializers.CharField(
+        source='event.title',
+        read_only=True
+    )
+    granted_by_email = serializers.CharField(
+        source='granted_by.mrce_email',
+        read_only=True
+    )
+    
+    class Meta:
+        model = VisitorEventAccess
+        fields = [
+            'id', 'event', 'event_title', 'visitor', 'visitor_email',
+            'granted_by', 'granted_by_email', 'granted_at'
+        ]
+        read_only_fields = [
+            'id', 'granted_by', 'granted_by_email', 'granted_at'
+        ]
+
+
+class VisitorEventAccessCreateSerializer(serializers.Serializer):
+    """Serializer for granting/revoking visitor access to event"""
+    
+    visitor_id = serializers.IntegerField()
+    event_id = serializers.IntegerField()
+    
+    def validate_visitor_id(self, value):
+        try:
+            from accounts.models import User
+            visitor = User.objects.get(id=value, role='visitor')
+        except User.DoesNotExist:
+            raise serializers.ValidationError("Visitor not found")
+        return value
+    
+    def validate_event_id(self, value):
+        try:
+            Event.objects.get(id=value)
+        except Event.DoesNotExist:
+            raise serializers.ValidationError("Event not found")
+        return value
+
+
+class VisitorAccessListSerializer(serializers.ModelSerializer):
+    """Serializer for listing events visitors have access to (for visitors)"""
+    
+    event_title = serializers.CharField(
+        source='event.title',
+        read_only=True
+    )
+    event_type = serializers.CharField(
+        source='event.event_type',
+        read_only=True
+    )
+    event_start = serializers.DateTimeField(
+        source='event.start_datetime',
+        read_only=True
+    )
+    event_end = serializers.DateTimeField(
+        source='event.end_datetime',
+        read_only=True
+    )
+    event_description = serializers.CharField(
+        source='event.description',
+        read_only=True
+    )
+    
+    class Meta:
+        model = VisitorEventAccess
+        fields = [
+            'id', 'event', 'event_title', 'event_type',
+            'event_start', 'event_end', 'event_description', 'granted_at'
+        ]
+        read_only_fields = fields

@@ -171,3 +171,45 @@ class EventRegistration(models.Model):
     
     def __str__(self):
         return f"{self.student.mrce_email} - {self.event.title} ({self.status})"
+
+
+class VisitorEventAccess(models.Model):
+    """
+    Model to track which visitors can view registrations for which events
+    TPO/Principal can grant/revoke access to specific visitors
+    """
+    
+    id = models.AutoField(primary_key=True)
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.CASCADE,
+        related_name='visitor_access'
+    )
+    visitor = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='event_access',
+        limit_choices_to={'role': 'visitor'},
+        help_text="Visitor user granted access"
+    )
+    
+    granted_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='granted_visitor_access',
+        help_text="TPO/Principal who granted access"
+    )
+    
+    granted_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        unique_together = ('event', 'visitor')
+        ordering = ['-granted_at']
+        indexes = [
+            models.Index(fields=['event', 'visitor']),
+            models.Index(fields=['visitor', '-granted_at']),
+        ]
+    
+    def __str__(self):
+        return f"{self.visitor.mrce_email} -> {self.event.title}"

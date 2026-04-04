@@ -8,12 +8,13 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
 
-from .models import Event, EventRegistration
+from .models import Event, EventRegistration, VisitorEventAccess
 from .serializers import (
     EventSerializer, EventCreateUpdateSerializer, EventListSerializer, EventDetailSerializer,
     AddMessageSerializer,
     EventRegistrationSerializer, RegisterForEventSerializer, MyApplicationsSerializer,
-    RegistrationListSerializer, ToggleEventActiveSerializer
+    RegistrationListSerializer, ToggleEventActiveSerializer,
+    VisitorEventAccessSerializer, VisitorEventAccessCreateSerializer, VisitorAccessListSerializer
 )
 from .permissions import (
     IsBoardMember, IsStudent, IsFacultyOrHOD, CanManageEvent, CanRegisterForEvent,
@@ -294,3 +295,137 @@ class EventDetailForStudentView(generics.RetrieveAPIView):
         }
         
         return Response(data)
+
+
+# ============= VISITOR EVENT ACCESS MANAGEMENT =============
+
+@extend_schema(tags=['Visitor Access'])
+class TPOVisitorAccessManagementView(generics.CreateAPIView, generics.DestroyAPIView):
+    """
+    TPO/Principal endpoint to grant/revoke visitor access to events.
+    
+    POST /api/visitor-access/grant/ : Grant access to visitor for event
+    DELETE /api/visitor-access/{id}/ : Revoke access
+    """
+    
+    permission_classes = [IsTPOOrPrincipal]
+    serializer_class = VisitorEventAccessCreateSerializer
+    
+    def get_queryset(self):
+        """Get visitor access records"""
+        if getattr(self, 'swagger_fake_view', False):
+            return VisitorEventAccess.objects.none()
+        return VisitorEventAccess.objects.all()
+    
+    def create(self, request, *args, **kwargs):
+        """Grant visitor access to event"""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        visitor_id = serializer.validated_data['visitor_id']
+        event_id = serializer.validated_data['event_id']
+        
+        from accounts.models import User
+        visitor = get_object_or_404(User, id=visitor_id, role='visitor')
+        event = get_object_or_404(Event, id=event_id)
+        
+        # Check if access already exists
+        access = VisitorEventAccess.objects.filter(
+            visitor=visitor,
+            event=event
+        ).first()
+        
+        if access:
+            return Response(
+                {'detail': 'Visitor already has access to this event'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Create access record
+        access = VisitorEventAccess.objects.create(
+            event=event,
+            visitor=visitor,
+            granted_by=request.user
+        )
+        
+        output_serializer = VisitorEventAccessSerializer(access)
+        return Response(output_serializer.data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(tags=['Visitor Access'])
+class TPOVisitorAccessRevokeView(generics.DestroyAPIView):
+    """
+    TPO/Principal endpoint to revoke visitor access to events.
+    
+    DELETE /api/visitor-access/{id}/ : Revoke access
+    """
+    
+    permission_classes = [IsTPOOrPrincipal]
+    queryset = VisitorEventAccess.objects.all()
+    serializer_class = VisitorEventAccessSerializer
+    
+    def destroy(self, request, *args, **kwargs):
+        """Revoke visitor access to event"""
+        instance = self.get_object()
+        self.perform_destroy(instance)
+        return Response(
+            {'detail': 'Access revoked successfully'},
+            status=status.HTTP_204_NO_CONTENT
+        )
+
+
+@extend_schema(tags=['Visitor Events'])
+class VisitorAccessibleEventsView(generics.ListAPIView):
+    """
+    Get list of all active events accessible to visitors.
+    
+    GET /api/visitor/accessible-events/ : List accessible events
+    """
+    
+    from accounts.permissions import IsVisitor
+    permission_classes = [permissions.IsAuthenticated, IsVisitor]
+    serializer_class = EventListSerializer
+    
+    def get_queryset(self):
+        """Get all active events for visitors."""
+        if getattr(self, 'swagger_fake_view', False):
+            return Event.objects.none()
+
+        return Event.objects.filter(is_active=True).order_by('-created_at')
+
+
+@extend_schema(tags=['Visitor Events'])
+class VisitorEventRegistrationsView(generics.ListAPIView):
+    """
+    Get list of students who applied for a specific event.
+    
+    GET /api/visitor/events/{event_id}/registrations/ : List event participants
+    """
+    
+    from accounts.permissions import IsVisitor
+    permission_classes = [permissions.IsAuthenticated, IsVisitor]
+    serializer_class = RegistrationListSerializer
+    
+    def get_queryset(self):
+        """Get registrations for a specific event for authenticated visitors."""
+        if getattr(self, 'swagger_fake_view', False):
+            return EventRegistration.objects.none()
+        
+        event_id = self.kwargs.get('event_id')
+        event = get_object_or_404(Event, id=event_id)
+
+        return EventRegistration.objects.filter(event=event)
+    
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                'event_id',
+                OpenApiTypes.INT,
+                OpenApiParameter.PATH,
+                description='Event ID'
+            )
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        """List registrations for accessible event"""
+        return super().list(request, *args, **kwargs)

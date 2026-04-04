@@ -5,7 +5,11 @@ from .views import (
     ApplyForEventView,
     EventRegistrationsView,
     MyApplicationsView,
-    EventDetailForStudentView
+    EventDetailForStudentView,
+    TPOVisitorAccessManagementView,
+    TPOVisitorAccessRevokeView,
+    VisitorAccessibleEventsView,
+    VisitorEventRegistrationsView
 )
 
 app_name = 'activities'
@@ -27,4 +31,12 @@ urlpatterns = [
     
     # Event details with eligibility check
     path('events/<int:pk>/details/', EventDetailForStudentView.as_view(), name='event-detail-student'),
+    
+    # Visitor Event Access Management (TPO/Principal)
+    path('visitor-access/grant/', TPOVisitorAccessManagementView.as_view(), name='grant-visitor-access'),
+    path('visitor-access/<int:pk>/revoke/', TPOVisitorAccessRevokeView.as_view(), name='revoke-visitor-access'),
+    
+    # Visitor accessible events
+    path('visitor/accessible-events/', VisitorAccessibleEventsView.as_view(), name='visitor-accessible-events'),
+    path('visitor/events/<int:event_id>/registrations/', VisitorEventRegistrationsView.as_view(), name='visitor-event-registrations'),
 ]
